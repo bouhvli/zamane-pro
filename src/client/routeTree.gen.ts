@@ -13,8 +13,10 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as PublicRouteImport } from './routes/_public'
 import { Route as SetupRouteImport } from './routes/_setup'
 import { Route as JoinRouteImport } from './routes/join'
+import { Route as LegalRouteImport } from './routes/legal'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppShoppingRouteImport } from './routes/_app/shopping'
@@ -50,6 +52,11 @@ const JoinRoute = JoinRouteImport.update({
   path: '/join',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LegalRoute = LegalRouteImport.update({
+  id: '/legal',
+  path: '/legal',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -58,6 +65,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -149,8 +161,10 @@ const AppTripsTripIdEditRoute = AppTripsTripIdEditRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/join': typeof JoinRoute
+  '/legal': typeof LegalRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/terms': typeof TermsRoute
   '/profile': typeof AppProfileRoute
   '/shopping': typeof AppShoppingRoute
   '/create-account': typeof PublicCreateAccountRoute
@@ -171,8 +185,10 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/join': typeof JoinRoute
+  '/legal': typeof LegalRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/terms': typeof TermsRoute
   '/profile': typeof AppProfileRoute
   '/shopping': typeof AppShoppingRoute
   '/create-account': typeof PublicCreateAccountRoute
@@ -196,8 +212,10 @@ export interface FileRoutesById {
   '/_public': typeof PublicRouteWithChildren
   '/_setup': typeof SetupRouteWithChildren
   '/join': typeof JoinRoute
+  '/legal': typeof LegalRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/terms': typeof TermsRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/shopping': typeof AppShoppingRoute
   '/_public/create-account': typeof PublicCreateAccountRoute
@@ -221,8 +239,10 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/join'
+    | '/legal'
     | '/privacy'
     | '/reset-password'
+    | '/terms'
     | '/profile'
     | '/shopping'
     | '/create-account'
@@ -243,8 +263,10 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/join'
+    | '/legal'
     | '/privacy'
     | '/reset-password'
+    | '/terms'
     | '/profile'
     | '/shopping'
     | '/create-account'
@@ -267,8 +289,10 @@ export interface FileRouteTypes {
     | '/_public'
     | '/_setup'
     | '/join'
+    | '/legal'
     | '/privacy'
     | '/reset-password'
+    | '/terms'
     | '/_app/profile'
     | '/_app/shopping'
     | '/_public/create-account'
@@ -293,8 +317,10 @@ export interface RootRouteChildren {
   PublicRoute: typeof PublicRouteWithChildren
   SetupRoute: typeof SetupRouteWithChildren
   JoinRoute: typeof JoinRoute
+  LegalRoute: typeof LegalRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  TermsRoute: typeof TermsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -327,6 +353,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JoinRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/legal': {
+      id: '/legal'
+      path: '/legal'
+      fullPath: '/legal'
+      preLoaderRoute: typeof LegalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -339,6 +372,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -527,8 +567,10 @@ const rootRouteChildren: RootRouteChildren = {
   PublicRoute: PublicRouteWithChildren,
   SetupRoute: SetupRouteWithChildren,
   JoinRoute: JoinRoute,
+  LegalRoute: LegalRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  TermsRoute: TermsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -11,7 +11,6 @@ import { AnimatedList } from '../components/motion/AnimatedList';
 import { AnimatedNumber } from '../components/motion/AnimatedNumber';
 import { Sheet } from '../components/motion/Sheet';
 import { GoalCardSkeleton } from '../components/motion/Skeleton';
-import { TabBar } from '../components/motion/TabBar';
 import { ToastViewport, toast } from '../components/motion/Toast';
 import './demo.css';
 
@@ -59,7 +58,6 @@ export function MotionDemo() {
   const [sheet, setSheet] = useState(false);
   const [loading, setLoading] = useState(false);
   const [replay, setReplay] = useState(0);
-  const [tab, setTab] = useState<'home' | 'goals' | 'trips' | 'shopping' | 'profile'>('home');
   const [items, setItems] = useState<Item[]>([
     { id: '1', name: 'Olive oil', qty: 2, price: 140, by: SARA, bought: false },
     { id: '2', name: 'Bread', by: YOUSSEF, bought: false },
@@ -185,7 +183,7 @@ export function MotionDemo() {
         </div>
       </Section>
 
-      <Section title="Cards arriving" hint="Lists of cards rise in one after another when a screen opens. Loading shows sand placeholders.">
+      <Section title="Cards arriving" hint="Lists of cards rise in one after another when a screen opens. While they load, the cards are drawn in unglazed zellige, with light crossing the tiles.">
         <div className="demo-row">
           <Button size="sm" onClick={() => setReplay((r) => r + 1)}>
             Replay
@@ -221,20 +219,6 @@ export function MotionDemo() {
         <Button variant="primary" onClick={() => setSheet(true)}>
           Add to a goal
         </Button>
-      </Section>
-
-      <Section title="Tab bar" hint="The highlight slides to the tab you pick.">
-        <TabBar
-          value={tab}
-          onChange={setTab}
-          tabs={[
-            { id: 'home', label: 'Home' },
-            { id: 'goals', label: 'Goals' },
-            { id: 'trips', label: 'Trips' },
-            { id: 'shopping', label: 'Shopping' },
-            { id: 'profile', label: 'Profile' },
-          ]}
-        />
       </Section>
 
       <Sheet open={sheet} onClose={() => setSheet(false)} title="Add to Wedding fund">

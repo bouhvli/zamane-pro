@@ -111,9 +111,24 @@
 @keyframes zm-arrive { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
 
 /* --------------------------------------------------------------- skeleton */
-.zm-skeleton { display: block; background: var(--surface-sunken); position: relative; overflow: hidden; }
-.zm-skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--surface-raised) 70%, transparent), transparent); animation: zm-shimmer 1.6s var(--ease-in-out) infinite; }
-@keyframes zm-shimmer { to { transform: translateX(100%); } }
+/* Placeholders are unglazed zellige: blocks show a field of eight-point stars, text lines a
+   row of small diamond tiles. A soft band of light crosses the tile lines, like light moving
+   over glaze, and only the lines catch it. */
+:root {
+  --zm-tiles: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M27.50 16.00L24.13 19.37L24.13 24.13L19.37 24.13L16.00 27.50L12.63 24.13L7.87 24.13L7.87 19.37L4.50 16.00L7.87 12.63L7.87 7.87L12.63 7.87L16.00 4.50L19.37 7.87L24.13 7.87L24.13 12.63Z' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3Cpath d='M0 -3.2L3.2 0L0 3.2L-3.2 0ZM32 -3.2L35.2 0L32 3.2L28.8 0ZM0 28.8L3.2 32L0 35.2L-3.2 32ZM32 28.8L35.2 32L32 35.2L28.8 32Z' fill='%23000'/%3E%3C/svg%3E");
+  --zm-tile-row: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' viewBox='0 0 14 8'%3E%3Cpath d='M7 0.6L12.4 4L7 7.4L1.6 4Z' fill='%23000'/%3E%3C/svg%3E");
+}
+.zm-skeleton { display: block; position: relative; overflow: hidden; background: var(--surface-sunken); }
+.zm-skeleton::before {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(105deg, var(--zm-skel-line) 42%, var(--zm-skel-glint) 50%, var(--zm-skel-line) 58%) 0 0 / 260% 100%;
+  -webkit-mask: var(--zm-tiles) 0 0 / 32px 32px repeat; mask: var(--zm-tiles) 0 0 / 32px 32px repeat;
+  animation: zm-glaze 2.2s var(--ease-in-out) infinite;
+}
+.zm-skeleton { --zm-skel-line: color-mix(in srgb, var(--line-strong) 38%, var(--surface-sunken)); --zm-skel-glint: color-mix(in srgb, var(--saffron) 60%, var(--surface-raised)); }
+.zm-skeleton[data-kind="line"] { background: transparent; }
+.zm-skeleton[data-kind="line"]::before { -webkit-mask: var(--zm-tile-row) 0 50% / auto 100% repeat-x; mask: var(--zm-tile-row) 0 50% / auto 100% repeat-x; --zm-skel-line: color-mix(in srgb, var(--line-strong) 45%, var(--surface-sunken)); }
+@keyframes zm-glaze { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
 /* ----------------------------------------------------------- bottom sheet */
 .zm-sheet-layer { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
@@ -138,25 +153,13 @@
 @keyframes zm-toast-in { from { opacity: 0; transform: translateY(24px) scale(0.96); } }
 @keyframes zm-toast-out { to { opacity: 0; transform: translateY(12px); } }
 
-/* ----------------------------------------------------------------- tab bar */
-.zm-tabs { position: relative; display: flex; justify-content: space-around; gap: var(--space-1); padding: var(--space-2); background: var(--surface-raised); border-top: 1px solid var(--line); }
-.zm-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--ink-muted); border-radius: var(--radius-md); cursor: pointer; transition: color var(--dur-base) var(--ease-out); }
-.zm-tab[aria-current="page"] { color: var(--majorelle-ink); }
-.zm-tab:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.zm-tabs-ind { position: absolute; z-index: 0; left: 0; top: var(--space-2); bottom: var(--space-2); border-radius: var(--radius-md); background: var(--majorelle-soft); }
-.zm-tabs[data-ready] .zm-tabs-ind { transition: transform var(--dur-slow) var(--ease-spring), width var(--dur-slow) var(--ease-out); }
-
-/* ------------------------------------------------------ page transitions */
-/* With the View Transitions API (TanStack Router: defaultViewTransition: true). */
-::view-transition-old(root) { animation: zm-vt-out var(--dur-base) var(--ease-in) both; }
-::view-transition-new(root) { animation: zm-vt-in var(--dur-slow) var(--ease-out) both; }
-::view-transition-group(*) { animation-duration: var(--dur-slower); animation-timing-function: var(--ease-in-out); }
-@keyframes zm-vt-out { to { opacity: 0; transform: translateY(-6px); } }
-@keyframes zm-vt-in { from { opacity: 0; transform: translateY(10px); } }
+/* Navigation and moving between screens have no motion: only components animate. */
 
 /* ---------------------------------------------------------- reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+  /* Scoped to the kit's own components: the page and the nav bar are never touched. */
+  [class*="zm-"], [class*="zm-"]::before, [class*="zm-"]::after,
+  [class*="zm-"] *, [class*="zm-"] *::before, [class*="zm-"] *::after {
     animation-duration: 1ms !important;
     animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
@@ -164,5 +167,6 @@
     transition-delay: 0ms !important;
   }
   .zm-pressable:active:not(:disabled), .zm-card-link:hover { transform: none; }
-  .zm-burst, .zm-skeleton::after { display: none; }
+  .zm-burst { display: none; }
+  .zm-skeleton::before { animation: none; background: var(--zm-skel-line); }
 }

@@ -72,7 +72,7 @@ function VersionRow() {
   );
 }
 
-/** About: the version and the privacy page; then Sign out on its own, the last thing on the page. */
+/** About: the version and the legal pages (Privacy, Terms, Legal notice); then Sign out on its own, the last thing on the page. */
 export function AboutCard() {
   const { signOut, offline } = useSignOut();
   return (
@@ -82,6 +82,16 @@ export function AboutCard() {
         <div className="pf-item">
           <Link to="/privacy" className="pf-link">
             Privacy
+          </Link>
+        </div>
+        <div className="pf-item">
+          <Link to="/terms" className="pf-link">
+            Terms
+          </Link>
+        </div>
+        <div className="pf-item">
+          <Link to="/legal" className="pf-link">
+            Legal notice
           </Link>
         </div>
       </div>

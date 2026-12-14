@@ -13,10 +13,15 @@ import { queryClient, restoreQueryCache } from "./lib/query.ts";
 import { meKey, meQuery } from "./lib/session.ts";
 import { registerServiceWorker } from "./lib/sw.ts";
 import { routeTree } from "./routeTree.gen.ts";
+// Fonts are served from our own origin (D72): no request to Google Fonts, so no visitor IP goes to a third party.
+import "@fontsource/figtree/400.css";
+import "@fontsource/figtree/600.css";
+import "@fontsource/young-serif/400.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/auth.css";
 import "./styles/account.css";
+import "./styles/legal.css";
 import "./styles/setup.css";
 import "./styles/nav.css";
 import "./styles/home.css";
@@ -34,16 +39,12 @@ import "./styles/shopping-form.css";
 import "./styles/profile.css";
 import "./styles/auth-zellige.css";
 import "./styles/app.css";
-import "./styles/motion.css";
 
 const router = createRouter({
   routeTree,
   context: { queryClient },
   defaultPreload: "intent",
   scrollRestoration: false,
-  // A change of page cross-fades (styles/motion.css). Same-page navigations (a sheet's history entry, search params)
-  // don't. Browsers without View Transitions just swap the page.
-  defaultViewTransition: { types: ({ pathChanged }) => (pathChanged ? ["page"] : false) },
 });
 
 declare module "@tanstack/react-router" {

@@ -31,8 +31,8 @@ app.use(
     contentSecurityPolicy: {
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'"],
-      styleSrc: ["'self'", "https://fonts.googleapis.com"],
-      fontSrc: ["https://fonts.gstatic.com"],
+      styleSrc: ["'self'"],
+      fontSrc: ["'self'"],
       imgSrc: ["'self'", "data:", "blob:", "https://res.cloudinary.com"],
       // res.cloudinary.com: the service worker's image cache fetches covers itself, and its fetches follow connect-src.
       connectSrc: ["'self'", "https://api.cloudinary.com", "https://res.cloudinary.com"],

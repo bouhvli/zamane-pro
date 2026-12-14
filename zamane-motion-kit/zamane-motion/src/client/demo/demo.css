@@ -19,4 +19,3 @@ body{background:var(--surface);color:var(--ink);font-family:var(--font-sans);fon
 .demo-sheet label{font-size:13px;font-weight:600}
 .demo-sheet input{font:inherit;padding:var(--space-3);border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--surface);color:var(--ink);margin-bottom:var(--space-2)}
 .demo-sheet .zm-btn{margin-top:var(--space-2)}
-.zm-tabs{border:1px solid var(--line);border-radius:var(--radius-lg)}

@@ -23,8 +23,6 @@ export interface GoalCardProps {
   lastActivity?: string;
   /** Makes the whole card tappable (opens the goal). */
   onOpen?: () => void;
-  /** Shared-element name so the cover morphs into the goal screen's header (View Transitions). */
-  transitionName?: string;
 }
 
 /**
@@ -45,7 +43,6 @@ export function GoalCard({
   lastBy,
   lastActivity,
   onOpen,
-  transitionName,
 }: GoalCardProps) {
   const money = kind !== 'general';
   const value = money ? saved : percent;
@@ -62,7 +59,6 @@ export function GoalCard({
       <div
         className={cx('zm-goal-cover', 'zm-arch', cover && 'has-img')}
         aria-hidden="true"
-        style={transitionName ? { viewTransitionName: transitionName } : undefined}
       >
         {cover ? <img src={cover} alt="" /> : title.trim().charAt(0).toUpperCase()}
       </div>

@@ -117,7 +117,7 @@ export default defineConfig(({ mode }) => {
           injectRegister: false,
           manifest: { ...MANIFEST, icons: appIcons("") },
           injectManifest: {
-            globPatterns: ["**/*.{js,css,html,svg,png,ico,webmanifest}"],
+            globPatterns: ["**/*.{js,css,html,svg,png,ico,webmanifest,woff2}"],
           },
           devOptions: { enabled: false },
         }),
