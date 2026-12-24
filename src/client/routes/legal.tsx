@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Fill, LegalPage } from "../components/LegalPage.tsx";
+import { Fact, LegalPage } from "../components/LegalPage.tsx";
+import { LEGAL } from "../lib/legal-facts.ts";
 
 /**
  * Legal notice (the provider identification the EU e-commerce rules require of any online service, free ones
- * included), D73. A draft for legal review: the <Fill> marks are facts only the provider can supply.
+ * included), D73. A draft for legal review: the facts only the provider can supply are in lib/legal-facts.ts.
  */
 export const Route = createFileRoute("/legal")({ component: LegalNotice });
 
@@ -15,27 +16,29 @@ function LegalNotice() {
         <div>
           <dt>Name</dt>
           <dd>
-            <Fill>provider name, or company name and legal form</Fill>
+            <Fact of="name" />
           </dd>
         </div>
         <div>
           <dt>Address</dt>
           <dd>
-            <Fill>postal address</Fill>
+            <Fact of="address" />
           </dd>
         </div>
         <div>
           <dt>Email</dt>
           <dd>
-            <Fill>contact email</Fill>
+            <Fact of="email" />
           </dd>
         </div>
-        <div>
-          <dt>Company number</dt>
-          <dd>
-            <Fill>company or VAT number, if Zamane is run by a business; otherwise remove this row</Fill>
-          </dd>
-        </div>
+        {LEGAL.companyNumber !== false && (
+          <div>
+            <dt>Company number</dt>
+            <dd>
+              <Fact of="companyNumber" />
+            </dd>
+          </div>
+        )}
       </dl>
 
       <h2>Hosting</h2>

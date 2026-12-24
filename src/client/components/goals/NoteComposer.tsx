@@ -1826,6 +1826,7 @@ export function NoteComposer({ goalId, note, onClose }: NoteComposerProps) {
         <p className="vh" role="alert" ref={alertEl} />
       </dialog>
       <ConfirmDialog
+        id="note-confirm"
         open={!!confirm}
         title={confirm?.title ?? ""}
         body={confirm ? <p>{confirm.body}</p> : null}

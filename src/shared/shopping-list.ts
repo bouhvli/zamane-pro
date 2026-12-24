@@ -1,5 +1,5 @@
 import { categoryKey } from "./category.ts";
-import type { ShopUnit } from "./schemas/shopping.ts";
+import { SHOP_LIMITS, type ShopUnit } from "./schemas/shopping.ts";
 
 /**
  * Everything the shopping list shows that is worked out on the device (§4.3, D62; .ux-forge/shopping shared.js
@@ -301,4 +301,26 @@ export function tidyMoves(layout: Layout, byId: ReadonlyMap<string, ListItem>): 
     if (it && !it.boughtAt) n++;
   }
   return n;
+}
+
+/** The server takes 64 KB a request; this leaves room for the envelope. */
+const RESTORE_BYTES = 48 * 1024;
+
+/** Splits the rows of a large Undo into requests the server accepts: by count and by size. */
+export function restoreChunks<T>(rows: readonly T[]): T[][] {
+  const enc = new TextEncoder();
+  const out: T[][] = [];
+  let size = 0;
+  for (const row of rows) {
+    const bytes = enc.encode(JSON.stringify(row)).length + 1;
+    const cur = out.at(-1);
+    if (cur && cur.length < SHOP_LIMITS.restoreMax && size + bytes <= RESTORE_BYTES) {
+      cur.push(row);
+      size += bytes;
+    } else {
+      out.push([row]);
+      size = bytes;
+    }
+  }
+  return out;
 }

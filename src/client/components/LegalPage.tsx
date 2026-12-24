@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { setTitle } from "../lib/announce.ts";
+import { LEGAL } from "../lib/legal-facts.ts";
 import { focusHeading, useArrival } from "../lib/nav.ts";
 import { AuthShell, PageHead } from "./AuthShell.tsx";
 
@@ -11,7 +12,7 @@ import { AuthShell, PageHead } from "./AuthShell.tsx";
  */
 
 /** When the texts last changed. Change it with the texts, and tell people in the app before a significant change. */
-export const LEGAL_UPDATED = { iso: "2026-12-14", label: "14 December 2026" };
+export const LEGAL_UPDATED = { iso: "2026-12-24", label: "24 December 2026" };
 
 const PAGES = [
   { to: "/privacy", label: "Privacy" },
@@ -63,10 +64,20 @@ export function LegalPage({
   );
 }
 
-/**
- * A fact only the provider can supply (name, address, country…). Shown highlighted so it can't ship unnoticed;
- * `grep -rn "<Fill"` lists them all.
- */
-export function Fill({ children }: { children: ReactNode }) {
-  return <mark className="legal-fill">[{children}]</mark>;
+const MISSING: Record<keyof typeof LEGAL, string> = {
+  name: "provider name",
+  address: "postal address",
+  email: "contact email",
+  companyNumber: "company or VAT number",
+  country: "country",
+  authority: "data protection authority",
+  backups: "backup retention period",
+  logs: "log retention period",
+};
+
+/** A fact from lib/legal-facts.ts. While it is missing it shows highlighted, so it can't ship unnoticed. */
+export function Fact({ of }: { of: keyof typeof LEGAL }) {
+  const value = LEGAL[of];
+  if (!value) return <mark className="legal-fill">[{MISSING[of]}]</mark>;
+  return of === "email" ? <a href={`mailto:${value}`}>{value}</a> : <>{value}</>;
 }

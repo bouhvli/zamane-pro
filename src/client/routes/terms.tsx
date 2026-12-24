@@ -1,10 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Fill, LegalPage } from "../components/LegalPage.tsx";
+import { Fact, LegalPage } from "../components/LegalPage.tsx";
 
 /**
  * Terms of use, D73. Plain-language consumer terms for a free service. Nothing here may promise what the app doesn't
  * do (no live sync before Phase 5), and the liability section must keep the carve-outs EU consumer law requires.
- * A draft for legal review: the <Fill> marks are facts only the provider can supply.
+ * A draft for legal review: the facts only the provider can supply are in lib/legal-facts.ts.
  */
 export const Route = createFileRoute("/terms")({ component: Terms });
 
@@ -17,8 +17,8 @@ function Terms() {
     >
       <h2>Who we are</h2>
       <p>
-        Zamane is run by <Fill>provider name</Fill>, <Fill>postal address</Fill> (&ldquo;we&rdquo;). You can reach us at{" "}
-        <Fill>contact email</Fill>. More details are in the <Link to="/legal">legal notice</Link>.
+        Zamane is run by <Fact of="name" />, <Fact of="address" /> (&ldquo;we&rdquo;). You can reach us at{" "}
+        <Fact of="email" />. More details are in the <Link to="/legal">legal notice</Link>.
       </p>
 
       <h2>What Zamane is</h2>
@@ -106,9 +106,9 @@ function Terms() {
 
       <h2>Law and disputes</h2>
       <p>
-        These terms are governed by the law of <Fill>country</Fill>. If you live in the EU, you also keep the protection
-        of the mandatory consumer law of the country where you live, and you can bring a claim in its courts. If
-        something goes wrong, write to us first at <Fill>contact email</Fill>: we&apos;ll try to put it right.
+        These terms are governed by the law of <Fact of="country" />. If you live in the EU, you also keep the
+        protection of the mandatory consumer law of the country where you live, and you can bring a claim in its courts.
+        If something goes wrong, write to us first at <Fact of="email" />: we&apos;ll try to put it right.
       </p>
     </LegalPage>
   );

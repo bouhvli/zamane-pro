@@ -8,7 +8,7 @@ import { ApiError } from "../errors.ts";
 /**
  * Cloudinary (§8, D8). The server picks the public id and signs it with Web Crypto (SHA-256, sent as
  * signature_algorithm=sha256, checked against the account in Phase 6), so the phone can't write anywhere else.
- * Image bytes never touch the Worker.
+ * Image bytes never touch the server.
  */
 const ALLOWED_FORMATS = "jpg,png,webp";
 export const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -53,9 +53,11 @@ export function assertOwnAsset(spaceId: string, asset: ImageAsset | null | undef
 export async function destroyAsset(config: AppConfig, publicId: string): Promise<void> {
   if (!config.uploadsEnabled) return;
   const timestamp = Math.floor(Date.now() / 1000);
-  const params = { public_id: publicId, timestamp };
+  // invalidate: the copies on the delivery network go too, not only the original.
+  const params = { invalidate: "true", public_id: publicId, timestamp };
   const signature = await sha256Hex(stringToSign(params) + config.CLOUDINARY_API_SECRET);
   const body = new FormData();
+  body.set("invalidate", params.invalidate);
   body.set("public_id", publicId);
   body.set("timestamp", String(timestamp));
   body.set("api_key", config.CLOUDINARY_API_KEY);

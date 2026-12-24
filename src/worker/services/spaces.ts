@@ -9,6 +9,7 @@ import type { Slot } from "../../shared/enums.ts";
 import { atomic, db, withTx, type DbContext } from "../db/client.ts";
 import { goals, shoppingItems, spaceMembers, spaces, trips, user } from "../db/schema.ts";
 import { ApiError, isUniqueViolation, pgError } from "../errors.ts";
+import { spacePhotos } from "./account.ts";
 
 const INVITE_INVALID_MESSAGE = "That code didn't work. Check it with your partner, or ask them to share a new one.";
 export const inviteInvalid = () => new ApiError(404, "invite_invalid", INVITE_INVALID_MESSAGE);
@@ -83,6 +84,10 @@ export async function createSpace(
 
 // ---------- join ----------
 
+/** The seat a newcomer takes in space `s`: b, or a when the creator left and the partner who stayed holds b. */
+const freeSlot = sql`case when exists (select 1 from space_members t where t.space_id = s.id and t.slot = 'b')
+  then 'a' else 'b' end`;
+
 /**
  * POST /api/spaces/join. One statement; the constraints arbitrate. Zero rows means the code is unknown or the space
  * is full, and both get the same 404 invite_invalid (§4.1). A retry by someone already in that space answers 200.
@@ -97,7 +102,7 @@ export async function joinSpace(c: DbContext, userId: string, code: string): Pro
   try {
     const res = await db(c).execute<{ space_id: string }>(sql`
       insert into space_members (space_id, user_id, slot)
-      select s.id, ${userId}, 'b' from spaces s where s.invite_code = ${code}
+      select s.id, ${userId}, ${freeSlot} from spaces s where s.invite_code = ${code}
       on conflict do nothing
       returning space_id`);
     rows = res.rows;
@@ -123,10 +128,14 @@ async function joined(c: DbContext, spaceId: string, userId: string): Promise<Jo
  * The switch (D33): someone alone in a space they started joins their partner's instead. In one transaction:
  * lock their space, check they're still alone, check the code (before anything is deleted), delete their space
  * (cascade), join. A partner joining the solo space at the same moment either commits first (→ 409 partner_joined)
- * or finds the space gone (→ invite_invalid on their side).
+ * or finds the space gone (→ invite_invalid on their side). `assets` are the deleted space's photos, to destroy.
  */
-export async function switchAndJoin(c: DbContext, userId: string, code: string): Promise<JoinResponse> {
-  const spaceId = await withTx(c, async (tx) => {
+export async function switchAndJoin(
+  c: DbContext,
+  userId: string,
+  code: string,
+): Promise<{ joined: JoinResponse; assets: string[] }> {
+  const moved = await withTx(c, async (tx) => {
     const own = await tx.execute<{ space_id: string; invite_code: string }>(sql`
       select s.id as space_id, s.invite_code from space_members sm
       join spaces s on s.id = sm.space_id
@@ -156,15 +165,17 @@ export async function switchAndJoin(c: DbContext, userId: string, code: string):
     const t = target.rows[0];
     if (!t || t.members >= 2) throw inviteInvalid();
 
+    const assets = await spacePhotos(tx, mine.space_id);
     await tx.execute(sql`delete from spaces where id = ${mine.space_id}`);
     const ins = await tx.execute<{ space_id: string }>(sql`
-      insert into space_members (space_id, user_id, slot) values (${t.id}, ${userId}, 'b')
+      insert into space_members (space_id, user_id, slot)
+      select s.id, ${userId}, ${freeSlot} from spaces s where s.id = ${t.id}
       on conflict do nothing returning space_id`);
-    if (!ins.rows[0]) throw inviteInvalid(); // slot b taken meanwhile: roll the delete back too
-    return t.id;
+    if (!ins.rows[0]) throw inviteInvalid(); // the seat was taken meanwhile: roll the delete back too
+    return { spaceId: t.id, assets };
   });
-  if (spaceId === null) return joinSpace(c, userId, code);
-  return joined(c, spaceId, userId);
+  if (!moved) return { joined: await joinSpace(c, userId, code), assets: [] };
+  return { joined: await joined(c, moved.spaceId, userId), assets: moved.assets };
 }
 
 // ---------- read, rotate ----------

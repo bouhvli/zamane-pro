@@ -35,8 +35,10 @@ export const spaceRoutes = new Hono<AppEnv>()
     async (c) => {
       const { code, replaceSolo } = c.req.valid("json");
       const userId = c.get("user").id;
-      const r = replaceSolo ? await switchAndJoin(c, userId, code) : await joinSpace(c, userId, code);
-      return c.json(r);
+      if (!replaceSolo) return c.json(await joinSpace(c, userId, code));
+      const r = await switchAndJoin(c, userId, code);
+      destroyLater(c.get("config"), r.assets);
+      return c.json(r.joined);
     },
   )
   .get("/mine", session, requireSpace, async (c) => {

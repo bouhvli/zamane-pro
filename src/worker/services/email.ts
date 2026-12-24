@@ -15,7 +15,7 @@ export const devOutbox = new Map<string, string>();
 
 /**
  * Sends through Resend's HTTP API with fetch (no SDK). In development with no RESEND_API_KEY, a dev logger prints
- * the message (and its link) to the Worker console instead. Never returned in an HTTP response.
+ * the message (and its link) to the server console instead. Never returned in an HTTP response.
  */
 export async function sendEmail(config: AppConfig, email: Email, meta?: { link?: string }): Promise<void> {
   // E2E dev servers keep the link even when Resend is configured (the test addresses can't receive mail).

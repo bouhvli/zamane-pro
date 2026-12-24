@@ -23,3 +23,6 @@ export function stringToSign(params: Record<string, string | number>): string {
     .map((k) => `${k}=${params[k]}`)
     .join("&");
 }
+
+/** The service worker's cache of delivered photos; signing out deletes it. */
+export const IMAGE_CACHE = "cloudinary-images";

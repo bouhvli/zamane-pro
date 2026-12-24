@@ -2,7 +2,7 @@ import { z } from "zod";
 import { CAPS, PASSWORD_MAX, PASSWORD_MIN } from "../enums.ts";
 
 /**
- * Auth form schemas, shared by the React forms and the Worker. Messages are the design's, verbatim
+ * Auth form schemas, shared by the React forms and the server. Messages are the design's, verbatim
  * (.ux-forge/auth/account.js). Lengths count code points, like the prototype (Array.from(v).length).
  */
 export const MSG = {

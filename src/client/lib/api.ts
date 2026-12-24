@@ -22,6 +22,9 @@ export class NetworkError extends Error {
 
 type Json = Record<string, unknown> | unknown[];
 
+/** A connection that stalls would otherwise wait for ever; after this it counts as no connection. */
+const TIMEOUT_MS = 20_000;
+
 /** Called on any 401 outside the auth endpoints: the session was revoked or expired mid-session. */
 let onUnauthenticated: (() => void) | null = null;
 export function setUnauthenticatedHandler(fn: () => void) {
@@ -32,6 +35,26 @@ export async function api<T>(
   path: string,
   init: { method?: string; body?: Json; signal?: AbortSignal } = {},
 ): Promise<T> {
+  const stop = new AbortController();
+  const cancel = () => stop.abort();
+  if (init.signal?.aborted) cancel();
+  init.signal?.addEventListener("abort", cancel, { once: true });
+  const timer = setTimeout(cancel, TIMEOUT_MS);
+  try {
+    return await send<T>(path, init, stop.signal);
+  } finally {
+    clearTimeout(timer);
+    init.signal?.removeEventListener("abort", cancel);
+  }
+}
+
+async function send<T>(
+  path: string,
+  init: { method?: string; body?: Json; signal?: AbortSignal },
+  signal: AbortSignal,
+): Promise<T> {
+  const unreachable = (e: unknown) =>
+    init.signal?.aborted && e instanceof DOMException ? e : new NetworkError("Couldn't reach Zamane.");
   let res: Response;
   try {
     res = await fetch(path, {
@@ -39,17 +62,17 @@ export async function api<T>(
       headers: init.body ? { "Content-Type": "application/json" } : undefined,
       body: init.body ? JSON.stringify(init.body) : undefined,
       credentials: "same-origin",
-      signal: init.signal,
+      signal,
     });
   } catch (e) {
-    if (e instanceof DOMException && e.name === "AbortError") throw e;
-    throw new NetworkError("Couldn't reach Zamane.");
+    throw unreachable(e);
   }
   if (res.status === 204) return undefined as T;
   let data: unknown = null;
   try {
     data = await res.json();
-  } catch {
+  } catch (e) {
+    if (signal.aborted) throw unreachable(e);
     /* empty or not JSON */
   }
   if (!res.ok) {

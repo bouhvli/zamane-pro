@@ -1,8 +1,18 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { isComplete, progressRatio } from "../../shared/completion.ts";
 import type { EntryResponse, HomeGoal, HomeResponse } from "../../shared/schemas/home.ts";
+import { formatAmount } from "../../shared/money.ts";
 import { api } from "./api.ts";
-import { invalidateGoal, patchEntryAdd, patchEntryRemove, restoreGoalCaches, type GoalCaches } from "./goals.ts";
+import {
+  goalsKey,
+  invalidateGoal,
+  patchEntryAdd,
+  patchEntryRemove,
+  restoreGoalCaches,
+  type GoalCaches,
+  type GoalsData,
+} from "./goals.ts";
+import { offlineWrite } from "./offline-writes.ts";
 
 export const homeKey = ["home"] as const;
 
@@ -84,16 +94,32 @@ export function applyEntry(data: HomeData, v: AddEntryVars, pendingSync: boolean
  * mutationFn and replays in order once the phone is back online.
  */
 export function registerHomeMutations(qc: QueryClient) {
+  const titleOf = (id: string) =>
+    (qc.getQueryData<HomeData>(homeKey)?.goals ?? qc.getQueryData<GoalsData>(goalsKey)?.goals ?? []).find(
+      (g) => g.id === id,
+    )?.title ?? "a goal";
+  const currency = () => qc.getQueryData<HomeData>(homeKey)?.currency ?? qc.getQueryData<GoalsData>(goalsKey)?.currency;
   qc.setMutationDefaults(addEntryKey, {
     scope: entryScope,
-    mutationFn: (v: AddEntryVars) =>
-      api<EntryResponse>(`/api/goals/${v.goalId}/entries`, {
-        body: {
-          id: v.id,
-          ...(v.amount !== undefined ? { amount: v.amount } : { percent: v.percent }),
-          ...(v.note ? { note: v.note } : {}),
+    ...offlineWrite(
+      addEntryKey,
+      (v: AddEntryVars) =>
+        api<EntryResponse>(`/api/goals/${v.goalId}/entries`, {
+          body: {
+            id: v.id,
+            ...(v.amount !== undefined ? { amount: v.amount } : { percent: v.percent }),
+            ...(v.note ? { note: v.note } : {}),
+          },
+        }),
+      {
+        label: (v) => {
+          const cur = currency();
+          return v.amount !== undefined
+            ? `${cur ? formatAmount(v.amount, cur) : "a contribution"} for ${titleOf(v.goalId)}`
+            : `${titleOf(v.goalId)} at ${v.percent}%`;
         },
-      }),
+      },
+    ),
     onMutate: async (v: AddEntryVars) => {
       await qc.cancelQueries({ queryKey: homeKey });
       await qc.cancelQueries({ queryKey: ["goals"] });
@@ -114,7 +140,11 @@ export function registerHomeMutations(qc: QueryClient) {
   });
   qc.setMutationDefaults(removeEntryKey, {
     scope: entryScope,
-    mutationFn: (v: RemoveEntryVars) => api(`/api/goals/${v.goalId}/entries/${v.id}`, { method: "DELETE" }),
+    ...offlineWrite(
+      removeEntryKey,
+      (v: RemoveEntryVars) => api(`/api/goals/${v.goalId}/entries/${v.id}`, { method: "DELETE" }),
+      { label: (v) => `a removal from ${titleOf(v.goalId)}`, undoes: addEntryKey },
+    ),
     onMutate: (v: RemoveEntryVars) => {
       if (!v.applied) patchEntryRemove(qc, v.goalId, v.id);
     },

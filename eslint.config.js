@@ -16,6 +16,7 @@ export default tseslint.config(
       "playwright-report",
       "test-results",
       "tests/visual/report",
+      "zamane-motion-kit",
     ],
   },
   js.configs.recommended,

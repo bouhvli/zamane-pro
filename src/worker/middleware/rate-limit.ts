@@ -26,8 +26,8 @@ async function sha256Hex(s: string): Promise<string> {
 /**
  * Fixed one-minute windows counted in Neon (`rate_limits`, D57). Every key must pass; keys are namespaced by
  * purpose, e.g. "signin:ip:…" and "signin:email:…", so a guess is limited both per address and per account.
- * Keys are stored hashed: no email or IP address is kept. One statement per check; old windows are swept now
- * and then in the background.
+ * Keys are stored hashed: no email or IP address is kept. One statement per check; every check also
+ * sweeps the windows older than an hour, in the background (the privacy notice says so).
  */
 export async function enforceRateLimit(_c: Context<AppEnv>, limiter: LimiterName, keys: string[]): Promise<void> {
   if (!keys.length) return;
@@ -40,13 +40,11 @@ export async function enforceRateLimit(_c: Context<AppEnv>, limiter: LimiterName
     )}]::text[]) as k
     on conflict (key, window_start) do update set count = rate_limits.count + 1
     returning count`);
-  if (Math.random() < 0.02) {
-    background(
-      db()
-        .execute(sql`delete from rate_limits where window_start < now() - interval '1 hour'`)
-        .catch(() => {}),
-    );
-  }
+  background(
+    db()
+      .execute(sql`delete from rate_limits where window_start < now() - interval '1 hour'`)
+      .catch(() => {}),
+  );
   if (r.rows.some((row) => Number(row.count) > LIMITS[limiter])) {
     throw new ApiError(429, "rate_limited", RATE_LIMITED_MESSAGE, undefined, {
       "Retry-After": String(RETRY_AFTER_SECONDS),

@@ -189,6 +189,7 @@ html.toast-open{scroll-padding-bottom:calc(var(--nav-bar-h) + var(--fab-zone) + 
   .home .rooms{max-width:none;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--space-6);row-gap:var(--space-5);align-items:start}
   .home .room-trip{grid-column:1 / span 5;grid-row:1}
   .home .room-shop{grid-column:1 / span 5;grid-row:2}
-  .home .room-goals{grid-column:6 / span 7;grid-row:1 / span 3}
+  .home .room-goals{grid-column:6 / span 7;grid-row:1 / span 4}
+  .home .room-invite{grid-column:1 / span 5;grid-row:3}
   .home .room-start{grid-column:1 / span 7}
 }

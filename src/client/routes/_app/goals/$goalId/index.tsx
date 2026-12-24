@@ -29,6 +29,7 @@ import {
   type GoalItem,
 } from "../../../../lib/goals.ts";
 import { addEntryKey, homeKey, removeEntryKey, type AddEntryVars, type RemoveEntryVars } from "../../../../lib/home.ts";
+import { neverSent } from "../../../../lib/offline-writes.ts";
 import { focusHeading, useArrival, useNoFab } from "../../../../lib/nav.ts";
 import { useOnline } from "../../../../lib/online.ts";
 import { unknownName, unknownSlot } from "../../../../lib/people.ts";
@@ -419,7 +420,7 @@ function GoalDetail() {
     // A queued add that hasn't been sent is dropped from the queue; anything else is deleted behind it.
     const cache = qc.getMutationCache();
     const m = cache.getAll().find((x) => (x.state.variables as AddEntryVars | undefined)?.id === e.id);
-    if (m && m.state.isPaused && m.state.status === "pending" && m.options.mutationKey?.[1] === addEntryKey[1]) {
+    if (m && neverSent(m) && m.options.mutationKey?.[1] === addEntryKey[1]) {
       cache.remove(m);
       patchEntryRemove(qc, g.id, e.id);
       void qc.invalidateQueries({ queryKey: homeKey });

@@ -2,16 +2,21 @@ import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persi
 import { QueryClient } from "@tanstack/react-query";
 import { persistQueryClient } from "@tanstack/react-query-persist-client";
 import { del, get, set } from "idb-keyval";
+import { isQueuedWrite, resumeWrites, writesCache } from "./offline-writes.ts";
 
 /** TanStack Query owns data; the service worker never caches /api (§9). */
 export const queryClient = new QueryClient({
+  mutationCache: writesCache(),
   defaultOptions: {
     queries: { staleTime: 30_000, gcTime: 7 * 24 * 60 * 60 * 1000, retry: 1, refetchOnWindowFocus: true },
+    // The writes that work offline bring their own retries (offline-writes.ts).
     mutations: { retry: 0 },
   },
 });
 
 const PERSIST_KEY = "zamane.query-cache";
+/** How long opening the app waits for queued writes, in ms. */
+const RESUME_WAIT = 2000;
 
 const persister = createAsyncStoragePersister({
   key: PERSIST_KEY,
@@ -35,12 +40,15 @@ export async function restoreQueryCache(): Promise<void> {
       persister,
       maxAge: 7 * 24 * 60 * 60 * 1000,
       buster: __APP_VERSION__,
+      dehydrateOptions: { shouldDehydrateMutation: isQueuedWrite },
     });
     await restored;
     // What was saved on this phone shows at once, but it is never treated as fresh: every screen refetches on
     // mount. Otherwise a write that settled just before a reload could leave an old total for the staleTime.
     void queryClient.invalidateQueries({ refetchType: "none" });
-    await queryClient.resumePausedMutations();
+    // Queued writes go first, so the first screen's data includes them, but a slow network doesn't hold the app up.
+    const resumed = resumeWrites(queryClient);
+    if (navigator.onLine) await Promise.race([resumed, new Promise((r) => setTimeout(r, RESUME_WAIT))]);
   } catch {
     /* private window or IndexedDB unavailable: run without persistence */
   }

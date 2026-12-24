@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { localToday } from "../../../../shared/trip-days.ts";
 import { days, entryOf, itemsOf } from "../../../../shared/trip-plan.ts";
 import { day } from "../../../lib/goals.ts";
+import { dropWrite } from "../../../lib/offline-writes.ts";
 import {
   addPlaceKey,
   deleteEntry,
@@ -35,21 +36,13 @@ export interface DeleteResult {
   toast: ToastOptions;
 }
 
-/** Cancels a queued (paused) place add so it never reaches the server; false when it was already sent. */
+/** Cancels a queued place add; false when it was already tried, so the server may have it and it needs deleting. */
 export function cancelQueuedPlace(qc: QueryClient, id: string): boolean {
-  const cache = qc.getMutationCache();
-  const m = cache.getAll().find((x) => {
-    const k = x.options.mutationKey;
-    return (
-      k?.[0] === addPlaceKey[0] &&
-      k?.[1] === addPlaceKey[1] &&
-      (x.state.variables as AddPlaceVars | undefined)?.id === id &&
-      (x.state.isPaused || x.state.status === "idle")
-    );
-  });
-  if (!m) return false;
-  cache.remove(m);
-  return true;
+  const queued = qc
+    .getMutationCache()
+    .findAll({ mutationKey: addPlaceKey, status: "pending" })
+    .some((m) => (m.state.variables as AddPlaceVars | undefined)?.id === id);
+  return queued && dropWrite(qc, addPlaceKey, id);
 }
 
 const neighbours = (list: { id: string }[], i: number, act: string): string[] => {

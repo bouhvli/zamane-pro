@@ -23,6 +23,7 @@ import {
   type HomeData,
   type RemoveEntryVars,
 } from "./home.ts";
+import { neverSent } from "./offline-writes.ts";
 
 /**
  * The quick-add sheet's commit on a goal's page (shared.js Z.commitAdd): the entry goes through the offline queue
@@ -82,7 +83,7 @@ export function useEntryCommit({
       });
       const cache = qc.getMutationCache();
       const m = cache.getAll().find((x) => (x.state.variables as AddEntryVars | undefined)?.id === vars.id);
-      if (m && m.state.isPaused && m.state.status === "pending") {
+      if (m && neverSent(m)) {
         cache.remove(m);
         return;
       }

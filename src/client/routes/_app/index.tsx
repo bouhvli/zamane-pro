@@ -27,20 +27,22 @@ import {
   type HomeData,
   type HomeGoalView,
 } from "../../lib/home.ts";
+import { homeView, type HomeView } from "../../lib/home-view.ts";
 import { patchEntryRemove } from "../../lib/goals.ts";
+import { neverSent } from "../../lib/offline-writes.ts";
 import { focusHeading, useArrival } from "../../lib/nav.ts";
 import { useOnline } from "../../lib/online.ts";
 import { FORMER_PARTNER, type AvatarSlot } from "../../lib/people.ts";
 
 /**
  * Home (.ux-forge/home/home.html, direction B · Within reach). States: loading (skeleton), error, first-run (the
- * invite), joined-empty, populated (with trip now / next / none, shopping, closest to done), all goals done, and
+ * invite; once there is something to show, the invite is a card after it), joined-empty, populated (with trip now / next / none, shopping, closest to done), all goals done, and
  * offline (cached data, adding still works and syncs later). The state's one primary floats bottom-right on
  * phones and sits in the masthead line from 48rem. Realtime updates from the partner arrive in Phase 5.
  */
 export const Route = createFileRoute("/_app/")({ component: Home });
 
-type View = "loading" | "error" | "first-run" | "joined-empty" | "all-done" | "ready";
+type View = "loading" | "error" | HomeView;
 
 const TITLES: Partial<Record<View | "offline", string>> = {
   "first-run": "Invite your partner",
@@ -76,17 +78,8 @@ function Home() {
   const remove = useMutation<unknown, Error, RemoveEntryVars>({ mutationKey: removeEntryKey });
 
   const data = q.data;
-  const view: View = !data
-    ? q.isError
-      ? "error"
-      : "loading"
-    : data.members.length === 1
-      ? "first-run"
-      : data.goals.length === 0
-        ? "joined-empty"
-        : data.goals.every((g) => goalDone(g))
-          ? "all-done"
-          : "ready";
+  const view: View = data ? homeView(data) : q.isError ? "error" : "loading";
+  const solo = data?.members.length === 1;
   const offline = !!data && !online;
 
   useArrival((first) => {
@@ -187,7 +180,7 @@ function Home() {
     // which survives a reload and waits for a connection like the add did.
     const cache = qc.getMutationCache();
     const m = cache.getAll().find((x) => (x.state.variables as AddEntryVars | undefined)?.id === vars.id);
-    if (m && m.state.isPaused && m.state.status === "pending") {
+    if (m && neverSent(m)) {
       cache.remove(m);
       patchEntryRemove(qc, vars.goalId, vars.id);
       return;
@@ -245,7 +238,6 @@ function Home() {
       </div>
     );
   } else {
-    const solo = view === "first-run";
     const sorted = [...(data?.members ?? [])].sort((a, b) => (a.slot < b.slot ? -1 : 1));
     greet = (
       <div className="greet">
@@ -451,6 +443,33 @@ function Home() {
             currency={currency}
             members={members}
           />
+        )}
+        {solo && (
+          <section className="room room-invite" aria-labelledby="h-invite">
+            <div className="prompt">
+              <div className="prompt-text">
+                <h2 className="prompt-title" id="h-invite">
+                  Invite your partner
+                </h2>
+                <p className="row-meta">
+                  Code{" "}
+                  <span className="num nowrap" dir="ltr" aria-hidden="true">
+                    {code}
+                  </span>
+                  <span className="vh">{spellCode(code)}</span>
+                </p>
+              </div>
+              <button
+                className="btn-sec btn-sm"
+                type="button"
+                data-act={canShare ? "share" : "copy"}
+                onClick={canShare ? shareCode : copyCode}
+              >
+                <Icon name={canShare ? "share" : "copy"} />
+                {canShare ? "Share code" : "Copy code"}
+              </button>
+            </div>
+          </section>
         )}
       </>
     );

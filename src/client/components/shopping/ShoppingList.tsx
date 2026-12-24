@@ -244,22 +244,27 @@ export function ShoppingList({ search }: { search: ShoppingSearch }) {
 
   // ---------- Undo of a delete or of clear bought: restore ----------
   const restoreRows = useCallback(
-    async (rows: ShoppingItem[], okMsg: (n: number) => string) => {
-      if (!navigator.onLine) {
-        toast.current?.show({ msg: "Undo needs a connection.", ms: 4000 });
-        return;
-      }
-      try {
-        const r = await restoreShoppingItems(rows);
-        order.markMine(r.items.map((i) => i.id));
-        putShoppingItems(qc, r.items);
-        invalidateShopping(qc);
-        const first = r.items[0]?.id;
-        setTimeout(() => focusRow(first), 80);
-        toast.current?.show({ msg: okMsg(r.items.length), ms: 4000 });
-      } catch {
-        toast.current?.show({ msg: "Couldn't undo. Try again.", ms: 4000 });
-      }
+    (rows: ShoppingItem[], okMsg: (n: number) => string) => {
+      const attempt = async (): Promise<void> => {
+        // A failed Undo can be tried again: these rows are nowhere else.
+        const again = { undo: () => void attempt(), undoLabel: "Undo: try again" };
+        if (!navigator.onLine) {
+          toast.current?.show({ msg: "Undo needs a connection.", ...again });
+          return;
+        }
+        try {
+          const r = await restoreShoppingItems(rows);
+          order.markMine(r.items.map((i) => i.id));
+          putShoppingItems(qc, r.items);
+          invalidateShopping(qc);
+          const first = r.items[0]?.id;
+          setTimeout(() => focusRow(first), 80);
+          toast.current?.show({ msg: okMsg(r.items.length), ms: 4000 });
+        } catch {
+          toast.current?.show({ msg: "Couldn't undo. Try again.", ...again });
+        }
+      };
+      return attempt();
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [qc],

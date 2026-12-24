@@ -5,8 +5,8 @@ import { api } from "./api.ts";
 
 /**
  * Photo uploads (§8, D8): the phone downscales to at most 2048 px on the long side and re-encodes as JPEG (which
- * also drops EXIF, location included), asks the Worker for a signature, then sends the bytes straight to
- * Cloudinary with progress. The Worker never sees image bytes; the saved asset is checked against the space's
+ * also drops EXIF, location included), asks the server for a signature, then sends the bytes straight to
+ * Cloudinary with progress. The server never sees image bytes; the saved asset is checked against the space's
  * folder when the goal or note is saved.
  */
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];

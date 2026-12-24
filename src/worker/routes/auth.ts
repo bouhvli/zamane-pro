@@ -1,3 +1,4 @@
+import { and, eq } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import type { z } from "zod";
 import {
@@ -7,6 +8,8 @@ import {
   signInSchema,
   signUpSchema,
 } from "../../shared/schemas/auth.ts";
+import { db } from "../db/client.ts";
+import { account } from "../db/schema.ts";
 import { ApiError } from "../errors.ts";
 import { clientIp, errorBody } from "../middleware/core.ts";
 import { enforceRateLimit } from "../middleware/rate-limit.ts";
@@ -41,6 +44,8 @@ function check<S extends z.ZodType>(schema: S, value: unknown, rename?: Record<s
     throw new ApiError(400, "validation_failed", "Check the highlighted fields.", fieldErrors(r.error, rename));
   return r.data;
 }
+
+const isUuid = (s: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(s);
 
 const ip = (c: Context<AppEnv>, purpose: string) => `${purpose}:ip:${clientIp(c)}`;
 const email = (purpose: string, body: Record<string, unknown>) =>
@@ -80,6 +85,28 @@ const GATES: Record<string, Gate> = {
     limit: (c) => [ip(c, "change-password")],
   },
 };
+
+/**
+ * The link that confirms a change of email carries its own signed proof, so nothing in the database can revoke it.
+ * One asked for before the password last changed must not work: whoever asked may be the reason it changed (D70).
+ * The token is only read here, to refuse it; Better Auth checks its signature.
+ */
+async function olderThanPassword(c: Context<AppEnv>): Promise<boolean> {
+  let claims: { updateTo?: unknown; userId?: unknown; iat?: unknown };
+  try {
+    const payload = (c.req.query("token") ?? "").split(".")[1] ?? "";
+    claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as typeof claims;
+  } catch {
+    return false;
+  }
+  const { updateTo, userId, iat } = claims ?? {};
+  if (!updateTo || typeof userId !== "string" || !isUuid(userId) || typeof iat !== "number") return false;
+  const [row] = await db(c)
+    .select({ changedAt: account.updatedAt })
+    .from(account)
+    .where(and(eq(account.userId, userId), eq(account.providerId, "credential")));
+  return !!row && Math.floor(row.changedAt.getTime() / 1000) > iat;
+}
 
 /** Better Auth error code → the app's error. */
 function translate(
@@ -148,6 +175,12 @@ export const authRoutes = new Hono<AppEnv>().on(["GET", "POST"], "/*", async (c)
       headers.delete("content-length");
       request = new Request(c.req.raw.url, { method: "POST", headers, body: JSON.stringify(next) });
     }
+  }
+
+  if (path === "/verify-email" && (await olderThanPassword(c))) {
+    const url = new URL(request.url);
+    url.searchParams.set("token", "revoked"); // Better Auth then answers as for any link that doesn't work
+    request = new Request(url, { headers: request.headers });
   }
 
   const res = await c.get("auth").handler(request);

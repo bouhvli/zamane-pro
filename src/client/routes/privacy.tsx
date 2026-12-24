@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Fill, LegalPage } from "../components/LegalPage.tsx";
+import { Fact, LegalPage } from "../components/LegalPage.tsx";
 
 /**
  * Privacy notice (GDPR art. 13), D73. Every statement here must stay true of the code: what the tables hold
  * (src/worker/db/schema.ts), what leaving and deleting do (services/account.ts), the processors (ARCHITECTURE §1).
  * Change this page in the same commit as any change to what is collected, kept or shared.
- * A draft for legal review: the <Fill> marks are facts only the provider can supply.
+ * A draft for legal review: the facts only the provider can supply are in lib/legal-facts.ts.
  */
 export const Route = createFileRoute("/privacy")({ component: Privacy });
 
@@ -18,15 +18,15 @@ function Privacy() {
     >
       <h2>Who is responsible</h2>
       <p>
-        Zamane is run by <Fill>provider name</Fill>, <Fill>postal address</Fill>. We are the controller of your personal
-        data. For anything about your data, write to <Fill>contact email</Fill>.
+        Zamane is run by <Fact of="name" />, <Fact of="address" />. We are the controller of your personal data. For
+        anything about your data, write to <Fact of="email" />.
       </p>
 
       <h2>What we collect</h2>
       <h3>Your account</h3>
       <ul>
         <li>Your first name, as the app shows it to your partner.</li>
-        <li>Your email address, to sign you in and to send you password-reset and email-change links.</li>
+        <li>Your email address, to sign you in and to send you password-reset and email-change messages.</li>
         <li>Your password, stored only as a one-way hash. We can&apos;t read it.</li>
       </ul>
       <h3>Your space</h3>
@@ -46,17 +46,19 @@ function Privacy() {
         </li>
         <li>
           Counters that limit repeated tries at signing in, signing up, resetting a password and joining a space. They
-          are stored as one-way hashes and deleted within an hour.
+          are stored as one-way hashes. Each lasts an hour at most, and is deleted the next time anyone makes such a
+          try.
         </li>
         <li>
           Technical logs kept by our hosting provider (such as IP address, time and the page or request), for running
-          and securing the service. They are kept for <Fill>log retention period</Fill>.
+          and securing the service. They are kept for <Fact of="logs" />.
         </li>
       </ul>
       <h3>On your device only</h3>
       <p>
-        Your theme and logo choice, and a copy of your space so you can read it offline. These stay in your browser and
-        are not sent to us.
+        Your theme and logo choice, a copy of your space and its photos so you can read it offline, forms you
+        haven&apos;t finished, and changes waiting to be sent. When you sign out, everything but the theme and logo
+        choice is deleted from the device.
       </p>
       <h3>What we don&apos;t do</h3>
       <p>
@@ -105,7 +107,7 @@ function Privacy() {
       <p>
         Some of these companies are based in the United States or use servers outside the European Economic Area. Where
         data leaves the EEA, it is protected by the EU-US Data Privacy Framework or the European Commission&apos;s
-        standard contractual clauses. <Fill>confirm the safeguard each provider uses</Fill>
+        standard contractual clauses.
       </p>
       <p>We don&apos;t share your data with anyone else, unless the law requires it.</p>
 
@@ -123,8 +125,7 @@ function Privacy() {
           stay with them. Your account stays.
         </li>
         <li>
-          Our database host keeps backups for <Fill>backup retention period</Fill>; deleted data disappears from them
-          after that.
+          Our database host keeps backups for <Fact of="backups" />; deleted data disappears from them after that.
         </li>
       </ul>
 
@@ -142,12 +143,12 @@ function Privacy() {
         </li>
       </ul>
       <p>
-        You can also object to how we use your data, or ask us to restrict it, by writing to <Fill>contact email</Fill>.
-        We answer within one month.
+        You can also object to how we use your data, or ask us to restrict it, by writing to <Fact of="email" />. We
+        answer within one month.
       </p>
       <p>
         If you think we have handled your data wrongly, you can complain to a data protection authority: ours is{" "}
-        <Fill>data protection authority</Fill>, or the one where you live.
+        <Fact of="authority" />, or the one where you live.
       </p>
 
       <h2>Cookies</h2>
