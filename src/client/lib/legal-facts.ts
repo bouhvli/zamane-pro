@@ -20,8 +20,8 @@ interface LegalFacts {
 }
 
 export const LEGAL: LegalFacts = {
-  name: null,
-  address: "Center Ounagha, 44000 Essaouira, Morocco",
+  name: "HAMZA BOUHALI",
+  address: "44000, Morocco",
   email: "Bouhali.hamza.2@gmail.com",
   companyNumber: false,
   country: "Morocco",

@@ -394,7 +394,7 @@ sequenceDiagram
 - A `NavigationRoute` falls back to `index.html`, with a denylist of `^/api/`.
 - `res.cloudinary.com/{cloud}/image/*` uses `StaleWhileRevalidate` with `ExpirationPlugin` (200 entries, 30 days) and `CacheableResponsePlugin` (status 0 and 200).
 - **`/api/*` is never cached by the service worker.** TanStack Query's persisted cache owns data.
-- `registerType: "prompt"`: a waiting worker shows "New version available — Reload", which posts `SKIP_WAITING` and then reloads. There is no silent `skipWaiting`.
+- `registerType: "prompt"`: a waiting worker shows "New version available — Reload" (`UpdateNotice`), which posts `SKIP_WAITING`, says "Updating Zamane…" and reloads once that worker is active, or after 5 s (`lib/install-update.ts`). There is no silent `skipWaiting`. After the reload `WhatsNew` lists the notes this device hasn't seen, from `RELEASES` in `src/client/lib/whats-new.ts`: **add an entry there with every deploy people would notice.**
 
 **Offline reads.** `persistQueryClient` uses `createAsyncStoragePersister` over `idb-keyval`, with `maxAge` 7 days and `buster = ${APP_VERSION}`; it is restored before the first render. Sign-in and sign-up clear the cache before loading the new session, so one user's data never reaches another (D41). Logout runs `queryClient.clear()`, removes the persisted client and closes the socket.
 

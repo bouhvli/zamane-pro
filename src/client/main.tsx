@@ -4,6 +4,7 @@ import { StrictMode, useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { LaunchMessage } from "./components/LaunchMessage.tsx";
+import { UpdateNotice } from "./components/UpdateNotice.tsx";
 import { isApiError, isNetworkError, setUnauthenticatedHandler } from "./lib/api.ts";
 import { navState } from "./lib/nav.ts";
 import { registerHomeMutations } from "./lib/home.ts";
@@ -138,19 +139,23 @@ function App({ initial }: { initial: Boot }) {
   const [state, setState] = useState<Boot>(initial);
   if (state !== "ready") {
     return (
-      <LaunchMessage
-        kind={state}
-        retry={async () => {
-          const next = await boot();
-          setState(next);
-          return next === "ready";
-        }}
-      />
+      <>
+        <LaunchMessage
+          kind={state}
+          retry={async () => {
+            const next = await boot();
+            setState(next);
+            return next === "ready";
+          }}
+        />
+        <UpdateNotice />
+      </>
     );
   }
   return (
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
+      <UpdateNotice />
     </QueryClientProvider>
   );
 }
