@@ -5,8 +5,6 @@ import { formatAmount, minorUnits } from "../../../../../shared/money.ts";
 import { ConfirmDialog } from "../../../../components/ConfirmDialog.tsx";
 import { PartnerAvatarSm } from "../../../../components/goals/Avatar.tsx";
 import { EntrySheet, PhotoViewer } from "../../../../components/goals/detail/Dialogs.tsx";
-import { AnimatedNumber } from "../../../../components/motion/AnimatedNumber.tsx";
-import { Celebrate } from "../../../../components/motion/Celebrate.tsx";
 import { History, Journal, SkRows, Tabs, type People } from "../../../../components/goals/detail/Feeds.tsx";
 import { Bar, Doorway } from "../../../../components/goals/Doorway.tsx";
 import { NoteComposer } from "../../../../components/goals/NoteComposer.tsx";
@@ -31,8 +29,8 @@ import {
   type GoalItem,
 } from "../../../../lib/goals.ts";
 import { addEntryKey, homeKey, removeEntryKey, type AddEntryVars, type RemoveEntryVars } from "../../../../lib/home.ts";
+import { neverSent } from "../../../../lib/offline-writes.ts";
 import { focusHeading, useArrival, useNoFab } from "../../../../lib/nav.ts";
-import { haptic } from "../../../../lib/motion.ts";
 import { useOnline } from "../../../../lib/online.ts";
 import { unknownName, unknownSlot } from "../../../../lib/people.ts";
 import { photoUrl } from "../../../../lib/uploads.ts";
@@ -135,7 +133,6 @@ function GoalDetail() {
   } | null>(null);
   const [closing, setClosing] = useState(false);
   const [turning, setTurning] = useState(false);
-  const [burst, setBurst] = useState(0);
   const [retrying, setRetrying] = useState(false);
   const toast = useRef<ToastHandle>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -172,12 +169,9 @@ function GoalDetail() {
     focusPrimary,
     onCompleted: () => {
       setClosing(true);
-      haptic(18);
       if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         setTurning(true);
         setTimeout(() => setTurning(false), 400);
-        // Stars burst from the end of the bar once its fill has arrived (--dur-fill), with the surround closing.
-        setTimeout(() => setBurst((n) => n + 1), 400);
       }
     },
   });
@@ -426,7 +420,7 @@ function GoalDetail() {
     // A queued add that hasn't been sent is dropped from the queue; anything else is deleted behind it.
     const cache = qc.getMutationCache();
     const m = cache.getAll().find((x) => (x.state.variables as AddEntryVars | undefined)?.id === e.id);
-    if (m && m.state.isPaused && m.state.status === "pending" && m.options.mutationKey?.[1] === addEntryKey[1]) {
+    if (m && neverSent(m) && m.options.mutationKey?.[1] === addEntryKey[1]) {
       cache.remove(m);
       patchEntryRemove(qc, g.id, e.id);
       void qc.invalidateQueries({ queryKey: homeKey });
@@ -558,14 +552,10 @@ function GoalDetail() {
 
   // Progress
   let second: ReactNode = null;
-  // The big figure counts to its new value when a contribution lands (not on arrival).
-  const figure = money ? (
-    <AnimatedNumber value={progress} format={mad} step={10 ** minorUnits(currency)} />
-  ) : (
-    <AnimatedNumber value={progress} format={(n) => `${n}%`} />
-  );
+  let figure: string;
   if (money) {
     const target = g.target ?? 0;
+    figure = mad(progress);
     second =
       progress > target
         ? `of ${mad(target)} · ${mad(progress - target)} over`
@@ -573,6 +563,7 @@ function GoalDetail() {
           ? `of ${mad(target)}`
           : `of ${mad(target)} · ${mad(target - progress)} to go`;
   } else {
+    figure = `${progress}%`;
     if (last)
       second = (
         <>
@@ -783,16 +774,11 @@ function GoalDetail() {
               </p>
               {second && <p className="gd-second">{second}</p>}
               <div className="gd-barline">
-                <div className="zm-bar gd-barwrap">
-                  <Bar
-                    goal={g}
-                    label={g.title}
-                    valueText={money ? `${mad(progress)} of ${mad(g.target ?? 0)}` : `${progress}%`}
-                  />
-                  <span className="zm-burst-at" style={{ insetInlineStart: "100%" }}>
-                    <Celebrate fire={burst} size="lg" />
-                  </span>
-                </div>
+                <Bar
+                  goal={g}
+                  label={g.title}
+                  valueText={money ? `${mad(progress)} of ${mad(g.target ?? 0)}` : `${progress}%`}
+                />
                 {money && !done && (
                   <span className="gd-pct num" aria-hidden="true">
                     {pc}%

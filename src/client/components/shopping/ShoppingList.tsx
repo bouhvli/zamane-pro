@@ -5,7 +5,6 @@ import { groupNameOf, totals as totalsOf, type ListItem } from "../../../shared/
 import { setTitle } from "../../lib/announce.ts";
 import { isApiError } from "../../lib/api.ts";
 import { day } from "../../lib/goals.ts";
-import { haptic } from "../../lib/motion.ts";
 import { focusHeading, useArrival } from "../../lib/nav.ts";
 import { useOnline } from "../../lib/online.ts";
 import {
@@ -144,7 +143,6 @@ export function ShoppingList({ search }: { search: ShoppingSearch }) {
     (it: ShoppingItem, want: boolean) => {
       writes.setBought(it.id, want);
       announceTick(it.name, want);
-      if (want) haptic(); // a short tap on Android when an item is ticked (motion kit)
       if (want)
         toast.current?.show({
           msg: `Bought ${it.name}`,
@@ -246,22 +244,27 @@ export function ShoppingList({ search }: { search: ShoppingSearch }) {
 
   // ---------- Undo of a delete or of clear bought: restore ----------
   const restoreRows = useCallback(
-    async (rows: ShoppingItem[], okMsg: (n: number) => string) => {
-      if (!navigator.onLine) {
-        toast.current?.show({ msg: "Undo needs a connection.", ms: 4000 });
-        return;
-      }
-      try {
-        const r = await restoreShoppingItems(rows);
-        order.markMine(r.items.map((i) => i.id));
-        putShoppingItems(qc, r.items);
-        invalidateShopping(qc);
-        const first = r.items[0]?.id;
-        setTimeout(() => focusRow(first), 80);
-        toast.current?.show({ msg: okMsg(r.items.length), ms: 4000 });
-      } catch {
-        toast.current?.show({ msg: "Couldn't undo. Try again.", ms: 4000 });
-      }
+    (rows: ShoppingItem[], okMsg: (n: number) => string) => {
+      const attempt = async (): Promise<void> => {
+        // A failed Undo can be tried again: these rows are nowhere else.
+        const again = { undo: () => void attempt(), undoLabel: "Undo: try again" };
+        if (!navigator.onLine) {
+          toast.current?.show({ msg: "Undo needs a connection.", ...again });
+          return;
+        }
+        try {
+          const r = await restoreShoppingItems(rows);
+          order.markMine(r.items.map((i) => i.id));
+          putShoppingItems(qc, r.items);
+          invalidateShopping(qc);
+          const first = r.items[0]?.id;
+          setTimeout(() => focusRow(first), 80);
+          toast.current?.show({ msg: okMsg(r.items.length), ms: 4000 });
+        } catch {
+          toast.current?.show({ msg: "Couldn't undo. Try again.", ...again });
+        }
+      };
+      return attempt();
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [qc],

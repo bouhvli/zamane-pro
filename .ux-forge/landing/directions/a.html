@@ -1,0 +1,874 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<title>Zamane: one space for the two of you (direction A, The Doorway)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../../../src/client/styles/tokens.css" />
+<link rel="stylesheet" href="shared.css" />
+<style>
+/* ===== Direction A · The Doorway =====
+   The wall from Sign in, seen from one step back. The doorway is open, and through it you see the couple's Home.
+   Everything else on the page is quiet cream, so the wall stays the one loud thing. */
+
+/* ----- type ----- */
+.h1 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 38px;
+  line-height: 42px;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+.h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 34px;
+  text-wrap: balance;
+}
+.h3 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.lede {
+  margin: 0;
+  font-size: 17px;
+  line-height: 26px;
+  color: var(--ink-muted);
+  text-wrap: pretty;
+  max-width: 34em;
+}
+.body {
+  margin: 0;
+  color: var(--ink-muted);
+  text-wrap: pretty;
+}
+@media (min-width: 64rem) {
+  .h1 {
+    font-size: 60px;
+    line-height: 64px;
+    letter-spacing: -0.01em;
+  }
+  .h2 {
+    font-size: 40px;
+    line-height: 46px;
+  }
+  .lede {
+    font-size: 19px;
+    line-height: 30px;
+  }
+}
+
+/* ----- hero ----- */
+.hero {
+  display: grid;
+}
+.hero-text {
+  padding: 24px var(--gutter) 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+.hero-text .lede {
+  margin-bottom: 8px;
+}
+.hero-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+}
+.hero-actions .btn-primary {
+  width: 100%;
+}
+.hero-note {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-muted);
+}
+@media (min-width: 30rem) {
+  .hero-actions .btn-primary {
+    width: auto;
+  }
+}
+
+/* ----- the wall (same build as auth-zellige.css) ----- */
+.wall {
+  --u: 44px;
+  --cy: 62%;
+  --door-w: min(320px, 84%);
+  --door-top: 56px;
+  --gap: var(--surface-raised);
+  --grout: var(--surface-sunken);
+  position: relative;
+  overflow: hidden;
+  height: 600px;
+  background: var(--gap);
+}
+.tiles {
+  position: absolute;
+  left: 50%;
+  top: var(--cy);
+  width: calc(25 * var(--u));
+  height: calc(33 * var(--u));
+  max-width: none;
+  translate: -50% -50%;
+}
+.ring {
+  stroke: var(--grout);
+  stroke-width: 2;
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+.ring-a {
+  fill: var(--majorelle);
+}
+.ring-b {
+  fill: var(--terracotta);
+}
+.ring-s {
+  fill: var(--saffron);
+}
+.door {
+  position: absolute;
+  left: 50%;
+  top: var(--door-top);
+  bottom: 0;
+  width: var(--door-w);
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+}
+.door-cap {
+  display: block;
+  width: 100%;
+  aspect-ratio: 200 / 120;
+  overflow: visible;
+}
+.door-cap path {
+  vector-effect: non-scaling-stroke;
+  fill: none;
+}
+.door-cap .fill {
+  fill: var(--surface);
+}
+.door-cap .grout {
+  stroke: var(--surface);
+  stroke-width: 9;
+}
+.door-cap .line {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+.door-body {
+  flex: 1;
+  margin-top: -1px;
+  background: var(--surface);
+  border-inline: 1px solid var(--line-strong);
+  box-shadow:
+    4px 0 0 var(--surface),
+    -4px 0 0 var(--surface);
+}
+/* the room beyond the doorway: the couple's Home, cut by the floor */
+.room {
+  position: absolute;
+  inset-inline: 18px;
+  top: 34%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.room .g-greet {
+  justify-content: space-between;
+}
+.room-tag {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  translate: -50% 0;
+  white-space: nowrap;
+}
+
+@media (min-width: 64rem) {
+  .lp-head {
+    position: absolute;
+    z-index: 2;
+    inset-inline: 0;
+    top: 0;
+  }
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    min-height: clamp(680px, 100svh, 900px);
+  }
+  .hero-text {
+    justify-content: center;
+    padding: 112px 72px 72px max(var(--gutter), calc((100vw - var(--page-max)) / 2));
+    gap: 20px;
+  }
+  .hero-actions {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+  }
+  .wall {
+    --u: 60px;
+    --cy: 58%;
+    --door-w: 360px;
+    --door-top: 136px;
+    height: auto;
+  }
+  .room {
+    inset-inline: 24px;
+    top: 30%;
+  }
+}
+
+/* ----- sections ----- */
+.sec {
+  padding-block: 72px;
+}
+.sec-head {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+@media (min-width: 64rem) {
+  .sec {
+    padding-block: 120px;
+  }
+  .sec-head {
+    margin-bottom: 48px;
+  }
+}
+
+/* 2 · One space, two of you */
+.two {
+  display: grid;
+  gap: 32px;
+}
+.two-text {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.legend {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 22px;
+}
+.legend .sw-line {
+  width: 28px;
+  height: 4px;
+  border-radius: 2px;
+  margin-inline-start: auto;
+}
+.two-figs {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+.goal-detail {
+  padding: 20px;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.goal-detail .g-goal-title {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 30px;
+}
+.entries {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.fig-cap {
+  margin: 12px 0 0;
+}
+@media (min-width: 64rem) {
+  .two {
+    grid-template-columns: 5fr 7fr;
+    gap: 64px;
+    align-items: center;
+  }
+  .two-figs {
+    grid-template-columns: 7fr 5fr;
+  }
+  .two-figs .g-list {
+    margin-top: 48px;
+  }
+}
+
+/* 3 · What you keep together */
+.keep {
+  display: grid;
+  gap: 48px;
+}
+.keep-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.keep-item .body {
+  margin-bottom: 12px;
+  max-width: 30em;
+}
+@media (min-width: 64rem) {
+  .keep {
+    grid-template-columns: 5fr 4fr 3fr;
+    gap: 40px;
+    align-items: start;
+  }
+}
+
+/* 4 · How it starts: a course of three tiles on a hairline (the rule from Sign in, carried further) */
+.how {
+  background: var(--surface-raised);
+  border-block: 1px solid var(--line);
+}
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+  position: relative;
+}
+.step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: 20px;
+  padding-bottom: 40px;
+}
+.step:last-child {
+  padding-bottom: 0;
+}
+/* mobile: the hairline runs down between the tiles */
+.step::before {
+  content: "";
+  position: absolute;
+  left: 19.5px;
+  top: 44px;
+  bottom: 4px;
+  width: 1px;
+  background: var(--line-strong);
+}
+.step:last-child::before {
+  display: none;
+}
+.node {
+  width: 40px;
+  height: 40px;
+  -webkit-mask: var(--star) center / contain no-repeat;
+  mask: var(--star) center / contain no-repeat;
+}
+.node-a {
+  background: var(--majorelle);
+}
+.node-s {
+  background: var(--saffron);
+}
+.node-b {
+  background: var(--terracotta);
+}
+.step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+}
+.code {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 10px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font-size: 24px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+.joined {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+.two-only {
+  margin: 48px 0 0;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  line-height: 30px;
+}
+@media (min-width: 64rem) {
+  .steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 48px;
+  }
+  .step {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-bottom: 0;
+  }
+  .step::before {
+    left: 56px;
+    right: -40px;
+    top: 19.5px;
+    bottom: auto;
+    width: auto;
+    height: 1px;
+  }
+  .step-body {
+    padding-top: 0;
+  }
+}
+
+/* 5 · Private by design */
+.private {
+  display: grid;
+  gap: 24px;
+}
+.facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+  border-top: 1px solid var(--line);
+}
+.facts li {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.facts b {
+  font-weight: 600;
+  flex: none;
+  width: 10.5em;
+}
+.facts span {
+  color: var(--ink-muted);
+}
+@media (min-width: 64rem) {
+  .private {
+    grid-template-columns: 5fr 7fr;
+    gap: 64px;
+  }
+}
+
+/* 6 · Closing: one course of the wall, then the door again */
+.frieze {
+  display: block;
+  width: 100%;
+  height: 44px;
+  background: var(--surface-raised);
+}
+.close {
+  text-align: center;
+  padding-block: 72px 88px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.close .body a {
+  color: var(--majorelle);
+  font-weight: 600;
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 24px 32px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+.foot .lockup {
+  height: 24px;
+  width: auto;
+}
+.foot nav {
+  display: flex;
+  gap: 24px;
+}
+.foot a {
+  color: var(--ink);
+}
+
+/* ----- motion: the wall lays itself from the doorway, the room fades up after it ----- */
+@media (prefers-reduced-motion: no-preference) {
+  .ring {
+    animation: lay 520ms var(--ease-out) both;
+    animation-delay: calc(var(--d) * 45ms);
+  }
+  .room {
+    animation: rise 480ms var(--ease-out) 640ms both;
+  }
+}
+@keyframes lay {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@media (forced-colors: active) {
+  .tiles,
+  .door-cap,
+  .frieze,
+  .node {
+    display: none;
+  }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="wrap lp-head">
+  <a class="lp-brand" href="#" aria-label="Zamane, home">
+    <img class="lockup logo-light" src="../../../assets/zamane-logo.svg" alt="" width="125" height="36" />
+    <img class="lockup logo-dark" src="../../../assets/zamane-logo-dark.svg" alt="" width="125" height="36" />
+  </a>
+  <a class="btn btn-sec btn-sm" href="/sign-in">Sign in</a>
+</header>
+
+<main id="main">
+  <!-- 1 · Hero -->
+  <section class="hero" aria-labelledby="h1">
+    <div class="hero-text">
+      <h1 class="h1" id="h1">One space for the two of you.</h1>
+      <p class="lede">Save toward the same goals, plan your trips, keep one shopping list. Zamane is shared by you and your partner, and nobody else.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="/create-account">Create your space</a>
+        <a class="link-quiet" href="/create-account?code">I have a code from my partner<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></a>
+      </div>
+      <p class="hero-note">Free, no ads. Installs on your phone like an app.</p>
+    </div>
+
+    <div class="wall" id="wall">
+      <svg class="tiles" id="tiles" aria-hidden="true" focusable="false"></svg>
+      <div class="door" aria-hidden="true">
+        <svg class="door-cap" viewBox="0 0 200 120" preserveAspectRatio="none" focusable="false">
+          <path class="fill" d="M0 132V120C0 62 38 40 100 0C162 40 200 62 200 120V132Z" />
+          <path class="grout" d="M0 132V120C0 62 38 40 100 0C162 40 200 62 200 120V132" />
+          <path class="line" d="M0 132V120C0 62 38 40 100 0C162 40 200 62 200 120V132" />
+        </svg>
+        <div class="door-body"></div>
+      </div>
+      <div class="door room-wrap" style="pointer-events:none">
+        <span class="g-example room-tag">Example: Sara and Youssef’s Home</span>
+        <div class="g room" role="img" aria-label="Example of the Home screen: Hi, you two, with Sara and Youssef. Saved together 48,250 MAD. Next trip, Essaouira, 12 days to go. Shopping, 6 left to buy.">
+          <div>
+            <p class="g-caption">Sunday 14 December</p>
+            <div class="g-greet">
+              <p class="g-title">Hi, you two</p>
+              <span class="g-pair"><span class="g-av g-av-a">S</span><span class="g-av g-av-b">Y</span></span>
+            </div>
+          </div>
+          <div>
+            <span class="g-lbl">Saved together</span>
+            <span class="g-big num">48,250 MAD</span>
+            <span class="g-counts">3 goals open · 1 done<svg class="ic" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg></span>
+          </div>
+          <div class="g-trip">
+            <div class="g-trip-count"><b class="num">12</b><span>days to go</span></div>
+            <div class="g-trip-body">
+              <span class="g-trip-kicker">Next trip</span>
+              <p class="g-trip-title">Essaouira</p>
+              <span class="g-trip-meta">2 Jan – 5 Jan</span>
+            </div>
+          </div>
+          <div class="g-row">
+            <svg class="ic" viewBox="0 0 24 24"><path d="m15 11-1 9" /><path d="m19 11-4-7" /><path d="M2 11h20" /><path d="m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4" /><path d="M4.5 15.5h15" /><path d="m5 11 4-7" /><path d="m9 11 1 9" /></svg>
+            <p class="g-row-title">Shopping</p>
+            <span class="g-row-meta">6 left to buy</span>
+          </div>
+          <div class="g-goal">
+            <div class="g-goal-cover">N</div>
+            <div class="g-goal-body">
+              <p class="g-goal-title">New sofa</p>
+              <div class="g-goal-amt num"><b>9,400</b><span> of 12,000 MAD</span></div>
+              <div class="g-track"><div class="g-fill" style="width: 78%"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · One space, two of you -->
+  <section class="sec wrap" aria-labelledby="h-two">
+    <div class="two">
+      <div class="two-text">
+        <h2 class="h2" id="h-two">One space, two of you</h2>
+        <p class="body">Each of you has a colour. Every amount you put toward a goal and every item you tick off the list carries it, so you can both see who did what without asking.</p>
+        <ul class="legend">
+          <li><span class="g-av g-av-a" aria-hidden="true">S</span>Sara: majorelle blue</li>
+          <li><span class="g-av g-av-b" aria-hidden="true">Y</span>Youssef: terracotta</li>
+        </ul>
+      </div>
+      <figure style="margin: 0">
+        <div class="two-figs g">
+          <div class="goal-detail">
+            <div style="display: flex; gap: 16px; align-items: flex-start">
+              <div class="g-goal-cover">N</div>
+              <div style="flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0">
+                <p class="g-goal-title">New sofa</p>
+                <div class="g-goal-amt num"><b>9,400</b><span> of 12,000 MAD</span></div>
+                <div class="g-track"><div class="g-fill" style="width: 78%"></div></div>
+              </div>
+            </div>
+            <ul class="entries">
+              <li class="g-entry"><span class="g-av g-av-sm g-av-b" aria-hidden="true">Y</span>Youssef<time>yesterday</time><b class="num">1,200</b></li>
+              <li class="g-entry"><span class="g-av g-av-sm g-av-a" aria-hidden="true">S</span>Sara<time>Sunday</time><b class="num">2,000</b></li>
+              <li class="g-entry"><span class="g-av g-av-sm g-av-a" aria-hidden="true">S</span>Sara<time>2 Dec</time><b class="num">800</b></li>
+            </ul>
+          </div>
+          <ul class="g-list">
+            <li class="g-item is-bought"><span class="g-tick is-on"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg></span><span class="g-item-text">Fresh mint</span><span class="g-av g-av-xs g-av-b" aria-label="ticked by Youssef">Y</span></li>
+            <li class="g-item is-bought"><span class="g-tick is-on"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg></span><span class="g-item-text">Eggs, a dozen</span><span class="g-av g-av-xs g-av-a" aria-label="ticked by Sara">S</span></li>
+            <li class="g-item"><span class="g-tick"></span><span class="g-item-text">Olive oil, 1 L</span></li>
+            <li class="g-item"><span class="g-tick"></span><span class="g-item-text">Fine semolina</span></li>
+          </ul>
+        </div>
+        <figcaption class="g-example fig-cap">Example: Sara and Youssef. Your space starts empty.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 3 · What you keep together -->
+  <section class="sec wrap" style="padding-top: 0" aria-labelledby="h-keep">
+    <div class="sec-head"><h2 class="h2" id="h-keep">What you keep together</h2></div>
+    <div class="keep g">
+      <div class="keep-item">
+        <h3 class="h3">Goals</h3>
+        <p class="body">A sofa, a rainy-day fund, a wedding. Add to it whenever you can and watch it fill.</p>
+        <div class="g-goal">
+          <div class="g-goal-cover is-b">R</div>
+          <div class="g-goal-body">
+            <p class="g-goal-title">Rainy-day fund</p>
+            <div class="g-goal-amt num"><b>30,000</b><span> of 50,000 MAD</span></div>
+            <div class="g-track"><div class="g-fill" style="width: 60%"></div></div>
+            <div class="g-goal-foot"><span class="g-av g-av-sm g-av-a" aria-hidden="true">S</span><span>Sara added 1,500 · Friday</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="keep-item">
+        <h3 class="h3">Trips</h3>
+        <p class="body">Dates, budget and photos in one place, and a count of the days until you leave.</p>
+        <div class="g-trip">
+          <div class="g-trip-count"><b class="num">12</b><span>days to go</span></div>
+          <div class="g-trip-body">
+            <span class="g-trip-kicker">Next trip</span>
+            <p class="g-trip-title">Essaouira</p>
+            <span class="g-trip-meta">4 days · 6,000 MAD</span>
+          </div>
+        </div>
+      </div>
+      <div class="keep-item">
+        <h3 class="h3">Shopping</h3>
+        <p class="body">One list on both phones. Tick it as you buy.</p>
+        <ul class="g-list">
+          <li class="g-item is-bought"><span class="g-tick is-on"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg></span><span class="g-item-text">Fresh mint</span><span class="g-av g-av-xs g-av-b" aria-label="ticked by Youssef">Y</span></li>
+          <li class="g-item"><span class="g-tick"></span><span class="g-item-text">Olive oil, 1 L</span></li>
+          <li class="g-item"><span class="g-tick"></span><span class="g-item-text">Oranges</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · How it starts -->
+  <section class="sec how" aria-labelledby="h-how">
+    <div class="wrap">
+      <div class="sec-head"><h2 class="h2" id="h-how">How it starts</h2></div>
+      <ol class="steps">
+        <li class="step">
+          <span class="node node-a" aria-hidden="true"></span>
+          <div class="step-body">
+            <h3 class="h3">One of you creates the space</h3>
+            <p class="body">Make an account and you get your space, with a code to share.</p>
+          </div>
+        </li>
+        <li class="step">
+          <span class="node node-s" aria-hidden="true"></span>
+          <div class="step-body">
+            <h3 class="h3">Share your code</h3>
+            <p class="body">Eight characters. Send it however you like.</p>
+            <span class="code num" aria-label="Example code: K 7 Q M, 4 X P A">K7QM-4XPA</span>
+          </div>
+        </li>
+        <li class="step">
+          <span class="node node-b" aria-hidden="true"></span>
+          <div class="step-body">
+            <h3 class="h3">The other joins with it</h3>
+            <p class="body">They make an account, enter the code, and you’re in the same space.</p>
+            <span class="joined"><span class="g-pair" aria-hidden="true"><span class="g-av g-av-a">S</span><span class="g-av g-av-b">Y</span></span>Sara and Youssef</span>
+          </div>
+        </li>
+      </ol>
+      <p class="two-only">A space holds exactly two people. Once you’re both in, the door is closed.</p>
+    </div>
+  </section>
+
+  <!-- 5 · Private by design -->
+  <section class="sec wrap" aria-labelledby="h-private">
+    <div class="private">
+      <div>
+        <h2 class="h2" id="h-private">Just the two of you</h2>
+      </div>
+      <ul class="facts">
+        <li><b>Nobody else</b><span>No one but your partner can see your space or join it.</span></li>
+        <li><b>No ads</b><span>Nothing to sell you, nothing to follow.</span></li>
+        <li><b>On your home screen</b><span>Add it from the browser and it opens like an app.</span></li>
+        <li><b>Offline</b><span>What’s on your phone stays readable without a connection.</span></li>
+        <li><b>Light and dark</b><span>It follows your phone, or pick one.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 6 · Closing -->
+  <svg class="frieze" id="frieze" aria-hidden="true" focusable="false"></svg>
+  <section class="close wrap" aria-labelledby="h-close">
+    <h2 class="h2" id="h-close">Ready when you two are.</h2>
+    <a class="btn btn-primary" href="/create-account">Create your space</a>
+    <p class="body">Already have a space? <a href="/sign-in">Sign in</a></p>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <span>
+    <img class="lockup logo-light" src="../../../assets/zamane-logo.svg" alt="Zamane" width="83" height="24" />
+    <img class="lockup logo-dark" src="../../../assets/zamane-logo-dark.svg" alt="Zamane" width="83" height="24" />
+  </span>
+  <nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/sign-in">Sign in</a></nav>
+</footer>
+
+<!-- ===== Specimen notes: not part of the page ===== -->
+<section class="spec" aria-label="Specimen notes">
+  <div class="wrap">
+    <h2>Specimen notes · Direction A, The Doorway · not part of the page</h2>
+    <div class="spec-grid">
+      <div class="spec-type">
+        <h3>Type: Young Serif display, Figtree text. Ratio about 1.25 (mobile 38 / 28 / 18 / 16)</h3>
+        <p><small>Display 60/64 (38 mobile)</small><span class="h1" style="font-size: 40px; line-height: 44px; white-space: nowrap">Two of you</span></p>
+        <p><small>Section 40/46 (28)</small><span class="h2" style="white-space: nowrap">How it starts</span></p>
+        <p><small>Glimpse title 28/34</small><span class="g-title">Hi, you two</span></p>
+        <p><small>Heading 18/24 Figtree 600</small><span class="h3">Share your code</span></p>
+        <p><small>Lede 19/30</small><span class="lede">Plan your trips together.</span></p>
+        <p><small>Body 16/26</small><span>One list on both phones.</span></p>
+        <p><small>Label 13/18 600</small><span class="g-lbl">Saved together</span></p>
+        <p><small>Caption 12/16</small><span class="g-caption">Sunday 14 December</span></p>
+      </div>
+      <div>
+        <h3>Palette (tokens only)</h3>
+        <div class="swatches">
+          <div class="sw"><i style="background: var(--surface)"></i><div><b>surface</b><span>bg, 70%</span></div></div>
+          <div class="sw"><i style="background: var(--surface-raised)"></i><div><b>surface-raised</b><span>cards, tile gap</span></div></div>
+          <div class="sw"><i style="background: var(--ink)"></i><div><b>ink</b><span>text</span></div></div>
+          <div class="sw"><i style="background: var(--ink-muted)"></i><div><b>ink-muted</b><span>secondary text</span></div></div>
+          <div class="sw"><i style="background: var(--majorelle)"></i><div><b>majorelle</b><span>action, partner A</span></div></div>
+          <div class="sw"><i style="background: var(--terracotta)"></i><div><b>terracotta</b><span>partner B</span></div></div>
+          <div class="sw"><i style="background: var(--saffron)"></i><div><b>saffron</b><span>time, countdown</span></div></div>
+          <div class="sw"><i style="background: var(--zellige)"></i><div><b>zellige</b><span>done, ticked</span></div></div>
+        </div>
+      </div>
+      <div>
+        <h3>States: default · hover · focus</h3>
+        <div class="states">
+          <a class="btn btn-primary" href="#">Create</a><a class="btn btn-primary is-hover" href="#">Create</a><a class="btn btn-primary is-focus" href="#">Create</a>
+          <a class="btn btn-sec" href="#">Sign in</a><a class="btn btn-sec is-hover" href="#">Sign in</a><a class="btn btn-sec is-focus" href="#">Sign in</a>
+          <input class="field" placeholder="K7QM-4XPA" aria-label="Code, default" /><input class="field is-hover" placeholder="K7QM-4XPA" aria-label="Code, hover" /><input class="field is-focus" value="K7QM-4XPA" aria-label="Code, focus" />
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  // The wall: khatam stars in diamond rings around the doorway, glazed a, a, saffron, b, b, saffron (as AuthTiles.tsx).
+  const NS = "http://www.w3.org/2000/svg";
+  const STAR = "M48 24L40.97 31.03 40.97 40.97 31.03 40.97 24 48 16.97 40.97 7.03 40.97 7.03 31.03 0 24 7.03 16.97 7.03 7.03 16.97 7.03 24 0 31.03 7.03 40.97 7.03 40.97 16.97Z";
+  const COURSE = ["a", "a", "s", "b", "b", "s"];
+  function wall(svg, cols, rows) {
+    svg.setAttribute("viewBox", `0 0 ${cols * 48} ${rows * 48}`);
+    const defs = document.createElementNS(NS, "defs");
+    defs.innerHTML = `<path id="star" d="${STAR}"/>`;
+    svg.append(defs);
+    const rings = [];
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++) {
+        const d = Math.abs(c - (cols - 1) / 2) + Math.abs(r - (rows - 1) / 2);
+        (rings[d] ??= []).push([c * 48, r * 48]);
+      }
+    rings.forEach((tiles, d) => {
+      if (!tiles) return;
+      const g = document.createElementNS(NS, "g");
+      g.setAttribute("class", `ring ring-${COURSE[d % 6]}`);
+      g.style.setProperty("--d", Math.min(d, 14));
+      for (const [x, y] of tiles) {
+        const u = document.createElementNS(NS, "use");
+        u.setAttribute("href", "#star");
+        u.setAttribute("x", x);
+        u.setAttribute("y", y);
+        g.append(u);
+      }
+      svg.append(g);
+    });
+  }
+  wall(document.getElementById("tiles"), 25, 33);
+
+  // The frieze: one course of the wall, a · saffron · b · saffron, as a pattern.
+  const fr = document.getElementById("frieze");
+  fr.innerHTML = `<defs><path id="fs" d="${STAR}"/><pattern id="course" width="176" height="44" patternUnits="userSpaceOnUse">
+    <g transform="scale(0.9167)" stroke="var(--surface-sunken)" stroke-width="2">
+      <use href="#fs" x="0" y="0" fill="var(--majorelle)"/><use href="#fs" x="48" y="0" fill="var(--saffron)"/>
+      <use href="#fs" x="96" y="0" fill="var(--terracotta)"/><use href="#fs" x="144" y="0" fill="var(--saffron)"/></g></pattern></defs>
+    <rect width="100%" height="44" fill="url(#course)"/>`;
+</script>
+</body>
+</html>

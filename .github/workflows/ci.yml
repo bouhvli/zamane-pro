@@ -1,25 +1,22 @@
-# CI (§11). Pull requests: tokens, lint, typecheck, unit tests. Push to main: the same checks, then migrate main
-# and deploy (gated until the Workers Paid plan and Cloudflare credentials are set, D3). The per-PR Neon branch
-# and its database tests (D31) are removed; restore them from git history once Neon is configured.
+# CI (§11). Pull requests and pushes to main: tokens, lint, typecheck, tests, build, secret check. Vercel's Git
+# integration does the deploying. A push to main also migrates the production database once DEPLOY_ENABLED is "true".
 name: CI
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, closed]
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
-env:
-  NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
-  APP_ENV: development
+  # Never stop a migration halfway.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
-    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,16 +30,17 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm build
+      - run: pnpm check:secrets
 
-  deploy:
-    # Gated: needs the Workers Paid plan (D3) and CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+  migrate:
+    # Gated: needs the DATABASE_URL_MAIN secret. Vercel deploys on the same push without waiting for this, so a
+    # migration must also work with the code that is already live.
+    if: github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true'
     needs: checks
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL_MAIN }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -52,6 +50,3 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec drizzle-kit migrate
-      - run: pnpm build
-      - run: pnpm check:secrets
-      - run: pnpm exec wrangler deploy --env production

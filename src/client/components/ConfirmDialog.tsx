@@ -7,6 +7,7 @@ import { Button } from "./Button.tsx";
  * danger button shows its pending label.
  */
 export function ConfirmDialog({
+  id = "confirm",
   open,
   title,
   body,
@@ -16,6 +17,8 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: {
+  /** Its own prefix when a page holds two of these: ids must be unique for the dialog to be announced right. */
+  id?: string;
   open: boolean;
   title: string;
   body: ReactNode;
@@ -45,26 +48,26 @@ export function ConfirmDialog({
   return (
     <dialog
       ref={ref}
-      id="confirm"
+      id={id}
       className="sheet confirm"
       role="alertdialog"
       aria-modal="true"
-      aria-labelledby="confirm-h"
-      aria-describedby="confirm-body"
+      aria-labelledby={`${id}-h`}
+      aria-describedby={`${id}-body`}
       onCancel={(e) => {
         e.preventDefault();
         if (!pending) onCancel();
       }}
     >
-      <h2 id="confirm-h">{title}</h2>
-      <div id="confirm-body" className="confirm-body">
+      <h2 id={`${id}-h`}>{title}</h2>
+      <div id={`${id}-body`} className="confirm-body">
         {body}
       </div>
       <div className="sheet-actions">
         <Button
           ref={keep}
           variant="secondary"
-          id="confirm-cancel"
+          id={`${id}-cancel`}
           aria-disabled={pending ? true : undefined}
           onClick={() => {
             if (!pending) onCancel();
@@ -72,7 +75,7 @@ export function ConfirmDialog({
         >
           {cancel}
         </Button>
-        <Button variant="danger" id="confirm-ok" pending={pending} onClick={onConfirm}>
+        <Button variant="danger" id={`${id}-ok`} pending={pending} onClick={onConfirm}>
           {ok}
         </Button>
       </div>

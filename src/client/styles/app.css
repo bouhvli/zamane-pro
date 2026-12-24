@@ -59,3 +59,24 @@
 .sw-update p {
   margin: 0;
 }
+
+/* Writes that couldn't be saved (SyncNotice): first in the page, on every screen. */
+#main > .sync-notice {
+  margin-block: var(--space-4);
+}
+.sync-notice p,
+.sync-notice ul {
+  margin: 0;
+}
+.sync-notice ul {
+  padding-inline-start: var(--space-4);
+}
+.sync-notice-actions {
+  display: flex;
+  gap: var(--space-4);
+}
+.sync-notice .link-btn {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}

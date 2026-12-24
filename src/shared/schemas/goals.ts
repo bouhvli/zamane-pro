@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { CAPS, GOAL_KINDS, type GoalKind, type Slot } from "../enums.ts";
+import { isoDate as calendarDate } from "./date.ts";
 
 /**
- * Goals, entries, notes and uploads, shared by the Worker and the client. Limits and messages are the designs'
+ * Goals, entries, notes and uploads, shared by the server and the client. Limits and messages are the designs'
  * (.ux-forge/goals/form.js, composer.js), within the database caps of §4.1 (D50).
  */
 export const GOAL_LIMITS = {
@@ -37,7 +38,7 @@ export const imageAssetSchema = z.object({
 });
 export type ImageAsset = z.infer<typeof imageAssetSchema>;
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, GOAL_MSG.date);
+const isoDate = calendarDate(GOAL_MSG.date);
 const title = z
   .string()
   .trim()

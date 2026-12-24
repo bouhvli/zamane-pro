@@ -10,13 +10,18 @@ import { registerHomeMutations } from "./lib/home.ts";
 import { registerShoppingMutations } from "./lib/shopping.ts";
 import { registerTripMutations } from "./lib/trips.ts";
 import { queryClient, restoreQueryCache } from "./lib/query.ts";
-import { meKey, meQuery } from "./lib/session.ts";
+import { expireSession, meKey, meQuery } from "./lib/session.ts";
 import { registerServiceWorker } from "./lib/sw.ts";
 import { routeTree } from "./routeTree.gen.ts";
+// Fonts are served from our own origin (D72): no request to Google Fonts, so no visitor IP goes to a third party.
+import "@fontsource/figtree/400.css";
+import "@fontsource/figtree/600.css";
+import "@fontsource/young-serif/400.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/auth.css";
 import "./styles/account.css";
+import "./styles/legal.css";
 import "./styles/setup.css";
 import "./styles/nav.css";
 import "./styles/home.css";
@@ -34,16 +39,12 @@ import "./styles/shopping-form.css";
 import "./styles/profile.css";
 import "./styles/auth-zellige.css";
 import "./styles/app.css";
-import "./styles/motion.css";
 
 const router = createRouter({
   routeTree,
   context: { queryClient },
   defaultPreload: "intent",
   scrollRestoration: false,
-  // A change of page cross-fades (styles/motion.css). Same-page navigations (a sheet's history entry, search params)
-  // don't. Browsers without View Transitions just swap the page.
-  defaultViewTransition: { types: ({ pathChanged }) => (pathChanged ? ["page"] : false) },
 });
 
 declare module "@tanstack/react-router" {
@@ -66,16 +67,18 @@ router.subscribe("onBeforeNavigate", (e) => {
 });
 
 // Any 401 mid-session: the session was revoked (a reset on another device) or expired.
-setUnauthenticatedHandler(() => {
-  queryClient.setQueryData(meKey, null);
-  const here = router.state.location.href;
+function sessionEnded() {
+  void expireSession(queryClient);
+  const here = router.state.location;
+  if (here.pathname === "/sign-in") return; // several requests can fail at once
   void router.navigate({
     to: "/sign-in",
-    search: { redirect: here },
+    search: { redirect: here.href },
     state: { notice: "session-ended" },
     replace: true,
   });
-});
+}
+setUnauthenticatedHandler(sessionEnded);
 
 // Keyboard up (prototype A8): keep the primary above the on-screen keyboard. --kb feeds scroll-padding-bottom.
 if (window.visualViewport) {
@@ -95,6 +98,8 @@ registerTripMutations(queryClient);
 registerShoppingMutations(queryClient);
 
 type Boot = "ready" | "offline" | "error";
+/** How long the splash waits for the server when this phone has something to show, in ms. */
+const CACHED_WAIT = 3000;
 
 /**
  * Decide before the first React paint (the static splash in index.html is on screen meanwhile): restore the
@@ -109,7 +114,16 @@ async function boot(): Promise<Boot> {
   try {
     await restoreQueryCache();
     try {
-      await queryClient.fetchQuery({ ...meQuery, staleTime: 0, retry: 0 });
+      // "always": offline it must fail (and open from the cache), not wait for a connection.
+      const cached = queryClient.getQueryData(meKey);
+      const asked = queryClient.fetchQuery({ ...meQuery, staleTime: 0, retry: 0, networkMode: "always" });
+      if (!cached) {
+        await asked;
+        return "ready";
+      }
+      const me = await Promise.race([asked, new Promise<"slow">((r) => setTimeout(() => r("slow"), CACHED_WAIT))]);
+      if (me === null) await expireSession(queryClient);
+      else if (me === "slow") void asked.then((late) => late === null && sessionEnded()).catch(() => undefined);
       return "ready";
     } catch (e) {
       if (queryClient.getQueryData(meKey) !== undefined) return "ready"; // open from the cache

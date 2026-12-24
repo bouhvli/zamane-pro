@@ -4,11 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { v7 as uuidv7 } from "uuid";
 import { isComplete } from "../../../shared/completion.ts";
 import { formatInviteCode } from "../../../shared/invite-code.ts";
-import { formatAmount, minorUnits } from "../../../shared/money.ts";
+import { formatAmount } from "../../../shared/money.ts";
 import { localToday, nextTrip, shortDate } from "../../../shared/trip-days.ts";
-import { AnimatedList } from "../../components/motion/AnimatedList.tsx";
-import { AnimatedNumber } from "../../components/motion/AnimatedNumber.tsx";
-import { Celebrate } from "../../components/motion/Celebrate.tsx";
 import { QuickAddSheet, type SheetStep } from "../../components/QuickAddSheet.tsx";
 import { Toast, type ToastHandle } from "../../components/Toast.tsx";
 import { Icon } from "../../components/Icon.tsx";
@@ -30,21 +27,22 @@ import {
   type HomeData,
   type HomeGoalView,
 } from "../../lib/home.ts";
+import { homeView, type HomeView } from "../../lib/home-view.ts";
 import { patchEntryRemove } from "../../lib/goals.ts";
+import { neverSent } from "../../lib/offline-writes.ts";
 import { focusHeading, useArrival } from "../../lib/nav.ts";
-import { haptic, useBecameTrue } from "../../lib/motion.ts";
 import { useOnline } from "../../lib/online.ts";
 import { FORMER_PARTNER, type AvatarSlot } from "../../lib/people.ts";
 
 /**
  * Home (.ux-forge/home/home.html, direction B · Within reach). States: loading (skeleton), error, first-run (the
- * invite), joined-empty, populated (with trip now / next / none, shopping, closest to done), all goals done, and
+ * invite; once there is something to show, the invite is a card after it), joined-empty, populated (with trip now / next / none, shopping, closest to done), all goals done, and
  * offline (cached data, adding still works and syncs later). The state's one primary floats bottom-right on
  * phones and sits in the masthead line from 48rem. Realtime updates from the partner arrive in Phase 5.
  */
 export const Route = createFileRoute("/_app/")({ component: Home });
 
-type View = "loading" | "error" | "first-run" | "joined-empty" | "all-done" | "ready";
+type View = "loading" | "error" | HomeView;
 
 const TITLES: Partial<Record<View | "offline", string>> = {
   "first-run": "Invite your partner",
@@ -80,17 +78,8 @@ function Home() {
   const remove = useMutation<unknown, Error, RemoveEntryVars>({ mutationKey: removeEntryKey });
 
   const data = q.data;
-  const view: View = !data
-    ? q.isError
-      ? "error"
-      : "loading"
-    : data.members.length === 1
-      ? "first-run"
-      : data.goals.length === 0
-        ? "joined-empty"
-        : data.goals.every((g) => goalDone(g))
-          ? "all-done"
-          : "ready";
+  const view: View = data ? homeView(data) : q.isError ? "error" : "loading";
+  const solo = data?.members.length === 1;
   const offline = !!data && !online;
 
   useArrival((first) => {
@@ -191,7 +180,7 @@ function Home() {
     // which survives a reload and waits for a connection like the add did.
     const cache = qc.getMutationCache();
     const m = cache.getAll().find((x) => (x.state.variables as AddEntryVars | undefined)?.id === vars.id);
-    if (m && m.state.isPaused && m.state.status === "pending") {
+    if (m && neverSent(m)) {
       cache.remove(m);
       patchEntryRemove(qc, vars.goalId, vars.id);
       return;
@@ -249,7 +238,6 @@ function Home() {
       </div>
     );
   } else {
-    const solo = view === "first-run";
     const sorted = [...(data?.members ?? [])].sort((a, b) => (a.slot < b.slot ? -1 : 1));
     greet = (
       <div className="greet">
@@ -354,7 +342,7 @@ function Home() {
         <Link className="total" to="/goals">
           <h2 className="lbl">Saved together</h2>
           <span className="big num" id="total-num">
-            <AnimatedNumber value={data!.total} format={money} step={10 ** minorUnits(currency)} />
+            {money(data!.total)}
           </span>
           <span className="counts">
             <span>{counts}</span>
@@ -455,6 +443,33 @@ function Home() {
             currency={currency}
             members={members}
           />
+        )}
+        {solo && (
+          <section className="room room-invite" aria-labelledby="h-invite">
+            <div className="prompt">
+              <div className="prompt-text">
+                <h2 className="prompt-title" id="h-invite">
+                  Invite your partner
+                </h2>
+                <p className="row-meta">
+                  Code{" "}
+                  <span className="num nowrap" dir="ltr" aria-hidden="true">
+                    {code}
+                  </span>
+                  <span className="vh">{spellCode(code)}</span>
+                </p>
+              </div>
+              <button
+                className="btn-sec btn-sm"
+                type="button"
+                data-act={canShare ? "share" : "copy"}
+                onClick={canShare ? shareCode : copyCode}
+              >
+                <Icon name={canShare ? "share" : "copy"} />
+                {canShare ? "Share code" : "Copy code"}
+              </button>
+            </div>
+          </section>
         )}
       </>
     );
@@ -613,24 +628,16 @@ function GoalsRoom({
         <h2 id="h-goals">Closest to done</h2>
         {seeAll}
       </div>
-      <AnimatedList
-        className="goals"
-        items={shown}
-        getKey={(g) => g.id}
-        appear
-        itemProps={(g) => ({ className: `goal${goalDone(g) ? " is-done" : ""}` })}
-      >
-        {(g) => <GoalCard goal={g} currency={currency} members={members} />}
-      </AnimatedList>
+      <ul className="goals" role="list">
+        {shown.map((g) => (
+          <GoalCard key={g.id} goal={g} currency={currency} members={members} />
+        ))}
+      </ul>
     </section>
   );
 }
 
-/**
- * The design system's GoalCard, as Home draws it (inside the AnimatedList's <li>): the whole card is one link via a
- * stretched title. The amount counts when a contribution lands; reaching the target pops the Done badge and bursts
- * stars from the end of the bar.
- */
+/** The design system's GoalCard, as Home draws it: the whole card is one link via a stretched title. */
 function GoalCard({
   goal: g,
   currency,
@@ -643,10 +650,6 @@ function GoalCard({
   const isMoney = g.kind === "money";
   const pct = Math.round(goalRatio(g) * 100);
   const done = goalDone(g);
-  const reached = useBecameTrue(done);
-  useEffect(() => {
-    if (reached) haptic(18);
-  }, [reached]);
   const num = (minor: number) => formatAmount(minor, currency);
   // A contributor who has left keeps their contributions: shown as a former partner, with a neutral avatar.
   const who: { displayName: string; slot: AvatarSlot } | undefined = g.last
@@ -661,7 +664,7 @@ function GoalCard({
         : `${who.displayName} moved it to ${g.last.percent}% · ${g.pendingSync ? "waiting to sync" : relativeTime(g.last.at)}`;
   }
   return (
-    <>
+    <li className={`goal${done ? " is-done" : ""}`}>
       <div className="goal-cover arch" aria-hidden="true">
         {initial(g.title)}
       </div>
@@ -673,7 +676,7 @@ function GoalCard({
             </Link>
           </h3>
           {done && (
-            <span key={reached} className={`badge-done${reached ? " zm-pop" : ""}`}>
+            <span className="badge-done">
               <Icon name="check" />
               Done
             </span>
@@ -682,35 +685,26 @@ function GoalCard({
         <div className="goal-amt num">
           {isMoney ? (
             <>
-              <b>
-                <AnimatedNumber value={g.progress} format={num} step={10 ** minorUnits(currency)} />
-              </b>
+              <b>{num(g.progress)}</b>
               <span> of {num(g.target ?? 0)}</span>
             </>
           ) : (
             <>
-              <b>
-                <AnimatedNumber value={g.progress} format={(n) => `${n}%`} />
-              </b>
+              <b>{g.progress}%</b>
               <span> complete</span>
             </>
           )}
         </div>
-        <div className="zm-bar">
-          <div
-            className="track"
-            role="progressbar"
-            aria-label={g.title}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={pct}
-            aria-valuetext={isMoney ? `${num(g.progress)} of ${num(g.target ?? 0)}` : `${g.progress}%`}
-          >
-            <div className="fill" style={{ width: `${pct}%` }} />
-          </div>
-          <span className="zm-burst-at" style={{ insetInlineStart: `${Math.min(pct, 100)}%` }}>
-            <Celebrate fire={reached} />
-          </span>
+        <div
+          className="track"
+          role="progressbar"
+          aria-label={g.title}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={pct}
+          aria-valuetext={isMoney ? `${num(g.progress)} of ${num(g.target ?? 0)}` : `${g.progress}%`}
+        >
+          <div className="fill" style={{ width: `${pct}%` }} />
         </div>
         <div className="goal-foot">
           {g.last && who ? (
@@ -726,6 +720,6 @@ function GoalCard({
           )}
         </div>
       </div>
-    </>
+    </li>
   );
 }

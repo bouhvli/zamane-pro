@@ -62,12 +62,12 @@ writeFileSync(join(FUNC, "package.json"), JSON.stringify({ type: "module" }));
 
 /** Headers for every response (the API sets its own as well, with secureHeaders in src/worker/index.ts). */
 const SECURITY = {
-  // The same policy as the API (§12): the SPA loads only its own files, Google Fonts and Cloudinary images.
+  // The same policy as the API (§12): the SPA loads only its own files (fonts included, D72) and Cloudinary images.
   "Content-Security-Policy": [
     "default-src 'self'",
     "script-src 'self'",
-    "style-src 'self' https://fonts.googleapis.com",
-    "font-src https://fonts.gstatic.com",
+    "style-src 'self'",
+    "font-src 'self'",
     "img-src 'self' data: blob: https://res.cloudinary.com",
     // res.cloudinary.com: the service worker's image cache fetches covers itself, and its fetches follow connect-src.
     "connect-src 'self' https://api.cloudinary.com https://res.cloudinary.com",

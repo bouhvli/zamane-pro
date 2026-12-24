@@ -1,11 +1,12 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
+import { IMAGE_CACHE } from "../../shared/cloudinary.ts";
 import type { MeResponse } from "../../shared/schemas/spaces.ts";
 import { api, isApiError } from "./api.ts";
 import { carry } from "./carry.ts";
-import { clearQueryCache } from "./query.ts";
+import { dropAllWrites, failedWrites, stashWrites } from "./offline-writes.ts";
+import { clearQueryCache, queryClient } from "./query.ts";
 import { clearAllShoppingDrafts } from "../components/shopping/drafts.ts";
 import { clearAllTripDrafts } from "../components/trips/form/drafts.ts";
-import { failedAdds } from "./shopping.ts";
 import { clearAllGoalDrafts } from "./goal-drafts.ts";
 import { clearNoteDrafts } from "./note-drafts.ts";
 
@@ -16,7 +17,9 @@ export const meQuery = queryOptions({
   queryKey: meKey,
   queryFn: async (): Promise<MeResponse | null> => {
     try {
-      return await api<MeResponse>("/api/me");
+      const me = await api<MeResponse>("/api/me");
+      if (failedWrites.claim(me.user.id)) await clearDeviceData();
+      return me;
     } catch (e) {
       if (isApiError(e) && e.status === 401) return null;
       throw e;
@@ -37,10 +40,41 @@ export function setupTarget(): "/setup" | "/setup/join" {
   return carry.get("intent") === "join" || carry.get("code") ? "/setup/join" : "/setup";
 }
 
-/** After sign-in or sign-up: drop anything cached for the previous user, then load the new session. */
+/**
+ * After sign-in or sign-up: drop anything cached for the previous user, then load the new session. Writes that were
+ * still queued are kept for the same person (meQuery discards them for anyone else).
+ */
 export async function startSession(qc: QueryClient): Promise<MeResponse | null> {
+  stashWrites(qc);
   await clearQueryCache();
   return qc.fetchQuery({ ...meQuery, staleTime: 0 });
+}
+
+/** Drafts and cached photos: what outlives an expired session, for the same person's next sign-in only. */
+async function clearDeviceData(): Promise<void> {
+  clearAllGoalDrafts();
+  clearAllTripDrafts();
+  clearAllShoppingDrafts();
+  clearNoteDrafts();
+  try {
+    await caches.delete(IMAGE_CACHE);
+  } catch {
+    /* no Cache Storage here */
+  }
+}
+
+/**
+ * The server says this session is over (expired, or signed out from another device). The space's data goes; what was
+ * typed (drafts, unsent writes) stays for the same person, and meQuery removes it when someone else signs in.
+ */
+export async function expireSession(qc: QueryClient): Promise<void> {
+  stashWrites(qc);
+  qc.setQueryData(meKey, null);
+  // After the failing request has unwound: its rollback would put the old data back.
+  await new Promise((r) => setTimeout(r));
+  const cleared = clearQueryCache();
+  qc.setQueryData(meKey, null);
+  await cleared;
 }
 
 /**
@@ -48,12 +82,9 @@ export async function startSession(qc: QueryClient): Promise<MeResponse | null> 
  * for it. Used when the person leaves the space, and by every way of ending a session.
  */
 export async function clearSpaceData(): Promise<void> {
+  dropAllWrites(queryClient);
   await clearQueryCache();
-  clearAllGoalDrafts();
-  clearAllTripDrafts();
-  clearAllShoppingDrafts();
-  failedAdds.clearAll();
-  clearNoteDrafts();
+  await clearDeviceData();
 }
 
 /** The session is over (signed out, or the account deleted): forget everything this phone held for the person. */

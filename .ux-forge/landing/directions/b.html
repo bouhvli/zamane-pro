@@ -1,0 +1,822 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<title>Zamane: two of you, one space (direction B, Interlace)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../../../src/client/styles/tokens.css" />
+<link rel="stylesheet" href="shared.css" />
+<style>
+/* ===== Direction B · Interlace =====
+   The tiles mark is two khatam stars that share a middle. The page draws it as what it is: her star, his star, and
+   the saffron middle where everything you keep lives. Editorial: big serif, lots of cream, colour only in line. */
+
+.h1 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 48px;
+  line-height: 50px;
+  letter-spacing: -0.015em;
+}
+.h1 span {
+  display: block;
+}
+.h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 32px;
+  line-height: 38px;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.h3 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.h3-serif {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 34px;
+}
+.lede {
+  margin: 0;
+  font-size: 18px;
+  line-height: 28px;
+  color: var(--ink-muted);
+  text-wrap: pretty;
+  max-width: 32em;
+}
+.body {
+  margin: 0;
+  color: var(--ink-muted);
+  text-wrap: pretty;
+}
+@media (min-width: 64rem) {
+  .h1 {
+    font-size: 96px;
+    line-height: 92px;
+    letter-spacing: -0.02em;
+  }
+  .h2 {
+    font-size: 52px;
+    line-height: 56px;
+  }
+  .h3-serif {
+    font-size: 36px;
+    line-height: 40px;
+  }
+  .lede {
+    font-size: 20px;
+    line-height: 31px;
+  }
+}
+
+/* ----- the interlace (drawn by the script below) ----- */
+.ix {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.ix .st {
+  fill: none;
+  stroke-width: 6;
+  stroke-linejoin: miter;
+}
+.ix .st-a {
+  stroke: var(--partner-a);
+}
+.ix .st-b {
+  stroke: var(--partner-b);
+}
+.ix .st-gap {
+  fill: none;
+  stroke: var(--bg, var(--surface));
+  stroke-width: 17;
+}
+.ix .st-off {
+  stroke: var(--line-strong);
+  stroke-dasharray: 10 9;
+  stroke-width: 3;
+}
+.ix .heart {
+  fill: var(--saffron);
+}
+.ix .av-a {
+  fill: var(--majorelle-soft);
+  stroke: var(--partner-a);
+  stroke-width: 3;
+}
+.ix .av-b {
+  fill: var(--terracotta-soft);
+  stroke: var(--partner-b);
+  stroke-width: 3;
+}
+.ix .av-ring {
+  fill: none;
+  stroke: var(--bg, var(--surface));
+  stroke-width: 9;
+}
+.ix .av-t {
+  font: 600 22px/1 var(--font-sans);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.ix .av-t-a {
+  fill: var(--majorelle-ink);
+}
+.ix .av-t-b {
+  fill: var(--terracotta-ink);
+}
+.ix .name {
+  font: 600 17px/1 var(--font-sans);
+  text-anchor: middle;
+  fill: var(--ink);
+}
+.ix .note {
+  font: 400 17px/1 var(--font-serif);
+  text-anchor: middle;
+  fill: var(--ink-muted);
+}
+.ix .leader {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+
+/* ----- header and hero ----- */
+.hero {
+  display: grid;
+  gap: 40px;
+  padding-block: 20px 56px;
+}
+.hero-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+.hero-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  margin-top: 8px;
+}
+.hero-actions .btn-primary {
+  width: 100%;
+}
+.hero-fig {
+  margin: 0;
+  max-width: 460px;
+  width: 100%;
+  justify-self: center;
+}
+@media (min-width: 30rem) {
+  .hero-actions .btn-primary {
+    width: auto;
+  }
+}
+@media (min-width: 64rem) {
+  .hero {
+    grid-template-columns: 6fr 6fr;
+    align-items: center;
+    gap: 48px;
+    min-height: clamp(560px, calc(100svh - 160px), 700px);
+    padding-block: 16px 72px;
+  }
+  .hero-actions {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px 28px;
+  }
+  .hero-fig {
+    max-width: none;
+    margin-inline-end: -24px;
+  }
+}
+
+/* ----- sections ----- */
+.sec {
+  padding-block: 72px;
+}
+.sec-head {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+@media (min-width: 64rem) {
+  .sec {
+    padding-block: 120px;
+  }
+  .sec-head {
+    grid-template-columns: 6fr 5fr;
+    column-gap: 48px;
+    align-items: end;
+    margin-bottom: 56px;
+  }
+}
+
+/* 2 · One space, two of you: the app's Home, held between the two partners' colours */
+.band {
+  background: var(--surface-sunken);
+}
+.plate {
+  --bg: var(--surface);
+  position: relative;
+  padding: 24px 18px;
+  background: var(--surface);
+  border-radius: 28px;
+  border-inline: 3px solid;
+  border-inline-color: var(--partner-a) var(--partner-b);
+  box-shadow: var(--shadow-card);
+}
+.plate-mast {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-bottom: 24px;
+}
+.plate-rooms {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.plate-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.plate .sec-lbl {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.plate-cap {
+  margin-top: 16px;
+}
+@media (min-width: 64rem) {
+  .plate {
+    padding: 40px 48px 48px;
+  }
+  .plate-mast {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 56px;
+    align-items: end;
+    padding-bottom: 28px;
+    margin-bottom: 32px;
+    border-bottom: 1px solid var(--line);
+  }
+  .plate-mast .g-greet {
+    justify-content: flex-start;
+    gap: 16px;
+  }
+  .plate-rooms {
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    gap: 32px;
+    align-items: start;
+  }
+}
+
+/* 3 · What you keep together: editorial rows, not cards */
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line-strong);
+}
+.row {
+  display: grid;
+  gap: 12px;
+  padding-block: 32px;
+  border-bottom: 1px solid var(--line);
+}
+.row-name {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.row-name::before {
+  content: "";
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background: var(--c);
+  -webkit-mask: var(--star) center / contain no-repeat;
+  mask: var(--star) center / contain no-repeat;
+}
+.row .g {
+  margin-top: 8px;
+}
+@media (min-width: 64rem) {
+  .row {
+    grid-template-columns: 3fr 4fr 5fr;
+    column-gap: 48px;
+    align-items: start;
+    padding-block: 40px;
+  }
+  .row .body {
+    padding-top: 8px;
+  }
+  .row .g {
+    margin-top: 0;
+  }
+}
+
+/* 4 · How it starts: the mark, drawn in three steps */
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 48px;
+}
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.step-fig {
+  height: 148px;
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.step-fig .ix {
+  width: auto;
+  height: 100%;
+}
+.step-n {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--ink-muted);
+}
+.tiles-code {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.tc {
+  display: inline-grid;
+  place-content: center;
+  width: 34px;
+  height: 44px;
+  background: var(--surface-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 3px var(--surface-raised), inset 0 0 0 4px var(--majorelle);
+  font-family: var(--font-serif);
+  font-size: 22px;
+  line-height: 1;
+  color: var(--majorelle);
+}
+.tc-dash {
+  width: 10px;
+  height: 2px;
+  margin-inline: 2px;
+  background: var(--ink-muted);
+}
+.exactly {
+  margin: 56px 0 0;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  font-family: var(--font-serif);
+  font-size: 22px;
+  line-height: 30px;
+}
+@media (min-width: 64rem) {
+  .steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 56px;
+  }
+  .tc {
+    width: 36px;
+    height: 46px;
+  }
+  .exactly {
+    font-size: 28px;
+    line-height: 36px;
+  }
+}
+
+/* 5 · Private by design */
+.private {
+  display: grid;
+  gap: 24px;
+}
+.facts {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.facts li {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+}
+.facts li::before {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  translate: 0 1px;
+  background: var(--saffron);
+  -webkit-mask: var(--star) center / contain no-repeat;
+  mask: var(--star) center / contain no-repeat;
+}
+.gloss {
+  margin: 16px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-muted);
+}
+.gloss [lang="ar"] {
+  font-size: 18px;
+  color: var(--ink);
+}
+@media (min-width: 64rem) {
+  .private {
+    grid-template-columns: 6fr 5fr;
+    gap: 48px;
+  }
+}
+
+/* 6 · Closing */
+.close {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+  padding-block: 64px 96px;
+}
+.close .ix {
+  width: 112px;
+  margin-bottom: 8px;
+}
+.close .body a {
+  color: var(--majorelle);
+  font-weight: 600;
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 24px 32px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.foot .lockup {
+  height: 26px;
+  width: auto;
+}
+.foot nav {
+  display: flex;
+  gap: 24px;
+}
+.foot a {
+  color: var(--ink);
+}
+
+/* ----- motion: the hero mark draws itself, her star then his, then the middle fills ----- */
+@media (prefers-reduced-motion: no-preference) {
+  .hero .ix .draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: draw 900ms var(--ease-out) forwards;
+  }
+  .hero .ix .draw-b {
+    animation-delay: 380ms;
+  }
+  .hero .ix .late {
+    opacity: 0;
+    animation: show 360ms ease 1150ms forwards;
+  }
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes show {
+  to {
+    opacity: 1;
+  }
+}
+@media (forced-colors: active) {
+  .ix .st-a,
+  .ix .st-b {
+    stroke: CanvasText;
+  }
+  .plate {
+    border-inline-color: CanvasText;
+  }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="wrap lp-head">
+  <a class="lp-brand" href="#" aria-label="Zamane, home">
+    <img class="lockup logo-light" src="../../../assets/New logo/zamane-tiles-logo.svg" alt="" width="143" height="36" />
+    <img class="lockup logo-dark" src="../../../assets/New logo/zamane-tiles-logo-dark.svg" alt="" width="143" height="36" />
+  </a>
+  <a class="btn btn-sec btn-sm" href="/sign-in">Sign in</a>
+</header>
+
+<main id="main">
+  <!-- 1 · Hero -->
+  <section class="wrap hero" aria-labelledby="h1">
+    <div class="hero-text">
+      <h1 class="h1" id="h1"><span>Two of you.</span> <span>One space.</span></h1>
+      <p class="lede">Zamane is a private place for a couple: the goals you save for, the trips you plan, the list you shop from. Your partner joins with a code. Nobody else gets in.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="/create-account">Create your space</a>
+        <a class="link-quiet" href="/create-account?code">I have a code from my partner<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></a>
+      </div>
+    </div>
+    <figure class="hero-fig">
+      <svg class="ix" data-ix="full" data-names="1" viewBox="0 0 600 450" role="img" aria-label="Two eight-pointed stars that overlap: Sara’s in majorelle blue, Youssef’s in terracotta. The saffron middle they share is your space."></svg>
+    </figure>
+  </section>
+
+  <!-- 2 · One space, two of you -->
+  <section class="band sec" aria-labelledby="h-two">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 class="h2" id="h-two">One space, two of you</h2>
+        <p class="body">Open it and you both see the same Home: what you’ve saved together, the next trip, the goals closest to done. Each amount carries the colour of whoever added it.</p>
+      </div>
+      <figure style="margin: 0">
+        <div class="plate g" role="img" aria-label="Example of the Home screen. Hi, you two, with Sara and Youssef. Saved together 48,250 MAD, 3 goals open, 1 done. Next trip Essaouira in 12 days. Shopping, 6 left to buy. Closest to done: New sofa, 9,400 of 12,000 MAD, Youssef added 1,200 yesterday; Rainy-day fund, 30,000 of 50,000 MAD, Sara added 1,500 on Friday.">
+          <div class="plate-mast">
+            <div>
+              <p class="g-caption">Sunday 14 December</p>
+              <div class="g-greet">
+                <p class="g-title">Hi, you two</p>
+                <span class="g-pair"><span class="g-av g-av-a">S</span><span class="g-av g-av-b">Y</span></span>
+              </div>
+            </div>
+            <div>
+              <span class="g-lbl">Saved together</span>
+              <span class="g-big num">48,250 MAD</span>
+              <span class="g-counts">3 goals open · 1 done<svg class="ic" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg></span>
+            </div>
+          </div>
+          <div class="plate-rooms">
+            <div class="plate-col">
+              <div class="g-trip">
+                <div class="g-trip-count"><b class="num">12</b><span>days to go</span></div>
+                <div class="g-trip-body">
+                  <span class="g-trip-kicker">Next trip</span>
+                  <p class="g-trip-title">Essaouira</p>
+                  <span class="g-trip-meta">Essaouira · 2 Jan – 5 Jan</span>
+                </div>
+              </div>
+              <div class="g-row">
+                <svg class="ic" viewBox="0 0 24 24"><path d="m15 11-1 9" /><path d="m19 11-4-7" /><path d="M2 11h20" /><path d="m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4" /><path d="M4.5 15.5h15" /><path d="m5 11 4-7" /><path d="m9 11 1 9" /></svg>
+                <p class="g-row-title">Shopping</p>
+                <span class="g-row-meta">6 left to buy</span>
+              </div>
+            </div>
+            <div class="plate-col">
+              <p class="sec-lbl">Closest to done</p>
+              <div class="g-goal">
+                <div class="g-goal-cover">N</div>
+                <div class="g-goal-body">
+                  <p class="g-goal-title">New sofa</p>
+                  <div class="g-goal-amt num"><b>9,400</b><span> of 12,000 MAD</span></div>
+                  <div class="g-track"><div class="g-fill" style="width: 78%"></div></div>
+                  <div class="g-goal-foot"><span class="g-av g-av-sm g-av-b">Y</span><span>Youssef added 1,200 · yesterday</span></div>
+                </div>
+              </div>
+              <div class="g-goal">
+                <div class="g-goal-cover is-b">R</div>
+                <div class="g-goal-body">
+                  <p class="g-goal-title">Rainy-day fund</p>
+                  <div class="g-goal-amt num"><b>30,000</b><span> of 50,000 MAD</span></div>
+                  <div class="g-track"><div class="g-fill" style="width: 60%"></div></div>
+                  <div class="g-goal-foot"><span class="g-av g-av-sm g-av-a">S</span><span>Sara added 1,500 · Friday</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <figcaption class="g-example plate-cap">Example: Sara and Youssef’s Home. Yours starts empty and fills with your own.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 3 · What you keep together -->
+  <section class="sec wrap" aria-labelledby="h-keep">
+    <div class="sec-head"><h2 class="h2" id="h-keep">What you keep together</h2></div>
+    <ul class="rows">
+      <li class="row">
+        <h3 class="h3-serif row-name" style="--c: var(--partner-a)">Goals</h3>
+        <p class="body">A sofa, a rainy-day fund, a wedding. Add to it whenever you can and watch it fill.</p>
+        <div class="g">
+          <div class="g-goal g-done">
+            <div class="g-goal-cover">W</div>
+            <div class="g-goal-body">
+              <div style="display: flex; justify-content: space-between; gap: 8px"><p class="g-goal-title">Washing machine</p><span class="g-badge-done">Done</span></div>
+              <div class="g-goal-amt num"><b>6,500</b><span> of 6,500 MAD</span></div>
+              <div class="g-track"><div class="g-fill" style="width: 100%"></div></div>
+            </div>
+          </div>
+        </div>
+      </li>
+      <li class="row">
+        <h3 class="h3-serif row-name" style="--c: var(--saffron)">Trips</h3>
+        <p class="body">Dates, days, budget and photos in one place, and a countdown to the day you leave.</p>
+        <div class="g">
+          <div class="g-trip">
+            <div class="g-trip-count"><b class="num">12</b><span>days to go</span></div>
+            <div class="g-trip-body">
+              <span class="g-trip-kicker">Next trip</span>
+              <p class="g-trip-title">Essaouira</p>
+              <span class="g-trip-meta">4 days · budget 6,000 MAD</span>
+            </div>
+          </div>
+        </div>
+      </li>
+      <li class="row">
+        <h3 class="h3-serif row-name" style="--c: var(--partner-b)">Shopping</h3>
+        <p class="body">One list on both phones. Whoever is at the shop ticks it off.</p>
+        <div class="g">
+          <ul class="g-list">
+            <li class="g-item is-bought"><span class="g-tick is-on"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg></span><span class="g-item-text">Fresh mint</span><span class="g-av g-av-xs g-av-b" aria-label="ticked by Youssef">Y</span></li>
+            <li class="g-item"><span class="g-tick"></span><span class="g-item-text">Olive oil, 1 L</span></li>
+          </ul>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <!-- 4 · How it starts -->
+  <section class="sec band" aria-labelledby="h-how" style="--bg: var(--surface-sunken)">
+    <div class="wrap">
+      <div class="sec-head"><h2 class="h2" id="h-how">How it starts</h2></div>
+      <ol class="steps">
+        <li class="step">
+          <div class="step-fig"><svg class="ix" data-ix="solo" viewBox="0 0 330 220" aria-hidden="true" focusable="false"></svg></div>
+          <span class="step-n" aria-hidden="true">One</span>
+          <h3 class="h3">One of you creates the space</h3>
+          <p class="body">Make an account. Your space is ready, with a place kept for your partner.</p>
+        </li>
+        <li class="step">
+          <div class="step-fig">
+            <span class="tiles-code" role="img" aria-label="Example code: K 7 Q M, 4 X P A"><span class="tc">K</span><span class="tc">7</span><span class="tc">Q</span><span class="tc">M</span><span class="tc-dash"></span><span class="tc">4</span><span class="tc">X</span><span class="tc">P</span><span class="tc">A</span></span>
+          </div>
+          <span class="step-n" aria-hidden="true">Two</span>
+          <h3 class="h3">Share your code</h3>
+          <p class="body">You get eight characters. Send them however you like: a message, a note on the fridge.</p>
+        </li>
+        <li class="step">
+          <div class="step-fig"><svg class="ix" data-ix="full" viewBox="0 0 330 220" aria-hidden="true" focusable="false"></svg></div>
+          <span class="step-n" aria-hidden="true">Three</span>
+          <h3 class="h3">The other joins with it</h3>
+          <p class="body">They make an account, enter the code, and you’re both in the same space.</p>
+        </li>
+      </ol>
+      <p class="exactly">A space holds exactly two people. Once you’re both in, it’s closed.</p>
+    </div>
+  </section>
+
+  <!-- 5 · Private by design -->
+  <section class="sec wrap" aria-labelledby="h-private">
+    <div class="private">
+      <h2 class="h2" id="h-private">Nobody else gets in.</h2>
+      <div>
+        <p class="body">No one but your partner can see your space or join it. There’s nothing to follow and nothing to sell you.</p>
+        <ul class="facts">
+          <li>No ads, no feed, no followers.</li>
+          <li>Add it to your home screen and it opens like an app.</li>
+          <li>What’s on your phone stays readable offline.</li>
+          <li>Light or dark, as your phone likes it.</li>
+        </ul>
+        <p class="gloss">Zamane, <span lang="ar">زمان</span>, means time.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · Closing -->
+  <section class="close wrap" aria-labelledby="h-close">
+    <svg class="ix" data-ix="full" viewBox="0 0 330 220" aria-hidden="true" focusable="false"></svg>
+    <h2 class="h2" id="h-close">Make room for two.</h2>
+    <a class="btn btn-primary" href="/create-account">Create your space</a>
+    <p class="body">Already have a space? <a href="/sign-in">Sign in</a></p>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <span>
+    <img class="lockup logo-light" src="../../../assets/New logo/zamane-tiles-logo.svg" alt="Zamane" width="103" height="26" />
+    <img class="lockup logo-dark" src="../../../assets/New logo/zamane-tiles-logo-dark.svg" alt="Zamane" width="103" height="26" />
+  </span>
+  <nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/sign-in">Sign in</a></nav>
+</footer>
+
+<!-- ===== Specimen notes: not part of the page ===== -->
+<section class="spec" aria-label="Specimen notes">
+  <div class="wrap">
+    <h2>Specimen notes · Direction B, Interlace · not part of the page</h2>
+    <div class="spec-grid">
+      <div class="spec-type">
+        <h3>Type: Young Serif display, Figtree text. Ratio about 1.41 on wide (96 / 52 / 36 / 20 / 16)</h3>
+        <p><small>Display 96/92 (48 mobile)</small><span class="h1" style="font-size: 44px; line-height: 48px; white-space: nowrap">One space.</span></p>
+        <p><small>Section 52/56 (32)</small><span class="h2" style="white-space: nowrap">How it starts</span></p>
+        <p><small>Row 36/40 (28)</small><span class="h3-serif">Trips</span></p>
+        <p><small>Heading 18/24 Figtree 600</small><span class="h3">Share your code</span></p>
+        <p><small>Lede 20/31</small><span class="lede">Nobody else gets in.</span></p>
+        <p><small>Body 16/26</small><span>One list on both phones.</span></p>
+        <p><small>Label 13/18 600</small><span class="g-lbl">Saved together</span></p>
+        <p><small>Caption 12/16</small><span class="g-caption">Sunday 14 December</span></p>
+      </div>
+      <div>
+        <h3>Palette (tokens only; colour lives in line)</h3>
+        <div class="swatches">
+          <div class="sw"><i style="background: var(--surface)"></i><div><b>surface</b><span>bg, 80%</span></div></div>
+          <div class="sw"><i style="background: var(--surface-sunken)"></i><div><b>surface-sunken</b><span>bands</span></div></div>
+          <div class="sw"><i style="background: var(--ink)"></i><div><b>ink</b><span>text, display</span></div></div>
+          <div class="sw"><i style="background: var(--ink-muted)"></i><div><b>ink-muted</b><span>secondary text</span></div></div>
+          <div class="sw"><i style="background: var(--majorelle)"></i><div><b>majorelle</b><span>action, her star</span></div></div>
+          <div class="sw"><i style="background: var(--terracotta)"></i><div><b>terracotta</b><span>his star</span></div></div>
+          <div class="sw"><i style="background: var(--saffron)"></i><div><b>saffron</b><span>the shared middle</span></div></div>
+          <div class="sw"><i style="background: var(--zellige)"></i><div><b>zellige</b><span>done, ticked</span></div></div>
+        </div>
+      </div>
+      <div>
+        <h3>States: default · hover · focus</h3>
+        <div class="states">
+          <a class="btn btn-primary" href="#">Create</a><a class="btn btn-primary is-hover" href="#">Create</a><a class="btn btn-primary is-focus" href="#">Create</a>
+          <a class="btn btn-sec" href="#">Sign in</a><a class="btn btn-sec is-hover" href="#">Sign in</a><a class="btn btn-sec is-focus" href="#">Sign in</a>
+          <input class="field" placeholder="K7QM-4XPA" aria-label="Code, default" /><input class="field is-hover" placeholder="K7QM-4XPA" aria-label="Code, hover" /><input class="field is-focus" value="K7QM-4XPA" aria-label="Code, focus" />
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  // The interlace: two khatam stars (two squares, outer radius R, inner 0.7654 R) whose tips reach each other's
+  // centres, as in the tiles mark. Partner B lies over A in the top half, A over B in the bottom half.
+  function star(cx, cy, R) {
+    const p = [];
+    for (let i = 0; i < 16; i++) {
+      const r = i % 2 ? R * 0.7654 : R;
+      const a = (i * Math.PI) / 8;
+      p.push(`${(cx + r * Math.cos(a)).toFixed(2)} ${(cy + r * Math.sin(a)).toFixed(2)}`);
+    }
+    return `M${p.join("L")}Z`;
+  }
+  let uid = 0;
+  for (const svg of document.querySelectorAll("svg[data-ix]")) {
+    const [, , W, H] = svg.getAttribute("viewBox").split(" ").map(Number);
+    const big = W >= 500;
+    const R = big ? 178 : 98;
+    const cy = big ? 205 : H / 2;
+    const ax = W / 2 - R * 0.5, bx = W / 2 + R * 0.5;
+    const A = star(ax, cy, R), B = star(bx, cy, R);
+    const solo = svg.dataset.ix === "solo";
+    const id = `lower${uid++}`;
+    const av = (x, k, t, r) =>
+      `<circle class="av-ring" cx="${x}" cy="${cy}" r="${r}"/><circle class="av-${k}" cx="${x}" cy="${cy}" r="${r}"/><text class="av-t av-t-${k}" x="${x}" y="${cy + 1}" style="font-size:${r * 0.85}px">${t}</text>`;
+    const avR = big ? 27 : 17;
+    const sx = ax - R * 0.42, yx = bx + R * 0.42;
+    let s = `<defs><clipPath id="${id}"><rect x="0" y="${cy}" width="${W}" height="${H}"/></clipPath></defs>`;
+    if (solo) {
+      s += `<path class="st st-off" d="${B}"/><path class="st st-a" d="${A}"/>` + av(sx, "a", "S", avR);
+    } else {
+      s += `<path class="st st-a draw" pathLength="1" d="${A}"/><path class="st st-b draw draw-b" pathLength="1" d="${B}"/>`;
+      s += `<g class="late" clip-path="url(#${id})"><path class="st-gap" d="${A}"/><path class="st st-a" d="${A}"/></g>`;
+      s += `<path class="heart late" d="${star(W / 2, cy, big ? 30 : 17)}"/>`;
+      s += `<g class="late">${av(sx, "a", "S", avR)}${av(yx, "b", "Y", avR)}</g>`;
+      if (svg.dataset.names) {
+        s += `<g class="late"><text class="name" x="${sx}" y="${cy + 54}">Sara</text><text class="name" x="${yx}" y="${cy + 54}">Youssef</text>`;
+        s += `<line class="leader" x1="${W / 2}" y1="${cy + 40}" x2="${W / 2}" y2="${H - 26}"/><text class="note" x="${W / 2}" y="${H - 4}">your space</text></g>`;
+      }
+    }
+    svg.innerHTML = s;
+  }
+</script>
+</body>
+</html>

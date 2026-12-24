@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { Slot } from "../enums.ts";
 
 /**
- * The shared shopping list, shared by the Worker and the client. Limits and messages are the design's
+ * The shared shopping list, shared by the server and the client. Limits and messages are the design's
  * (.ux-forge/shopping copy.md and form.js), within the database caps of §4.1 (D62).
  */
 /** The units a quantity is counted in; the code is stored, the label is the client's. */

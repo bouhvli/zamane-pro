@@ -217,7 +217,8 @@ function CreateAccount() {
         </p>
       </div>
       <p className="fine">
-        We use your name and email to run your account. <Link to="/privacy">Read how we handle your data</Link>
+        By creating an account, you agree to the <Link to="/terms">Terms</Link>. We use your name and email to run your
+        account: <Link to="/privacy">read how we handle your data</Link>.
       </p>
     </AuthShell>
   );

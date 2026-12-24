@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { CHECKLIST_GROUPS, TRIP_ITEM_TYPES, type ChecklistGroup, type Slot, type TripItemType } from "../enums.ts";
+import { isoDate as calendarDate } from "./date.ts";
 import { imageAssetSchema, type ImageAsset } from "./goals.ts";
 
 /**
- * Trips, their plan, places and checklist, shared by the Worker and the client. Limits and messages are the
+ * Trips, their plan, places and checklist, shared by the server and the client. Limits and messages are the
  * designs' (.ux-forge/trips form.js and dialogs.js), within the database caps of §4.1 (D59).
  */
 export const TRIP_LIMITS = {
@@ -47,7 +48,7 @@ export const TRIP_MSG = {
   itemLong: sentence(TRIP_LIMITS.item, "title"),
 } as const;
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, TRIP_MSG.date);
+const isoDate = calendarDate(TRIP_MSG.date);
 const hm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Enter a valid time.");
 const money = z.number().int().min(0, TRIP_MSG.entryCost).max(TRIP_LIMITS.moneyMaxMinor, "That amount is too large.");
 const text = (max: number, tooLong: string) =>

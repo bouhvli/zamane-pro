@@ -5,5 +5,5 @@
     "lib": ["ES2023"],
     "types": ["node"]
   },
-  "include": ["src/worker", "src/shared", "tests/api"]
+  "include": ["src/worker", "src/shared", "tests/api", "tests/db"]
 }

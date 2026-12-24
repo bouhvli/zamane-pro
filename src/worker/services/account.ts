@@ -46,6 +46,15 @@ async function withFreshCode<T>(fn: (code: string) => Promise<T>): Promise<T> {
   throw new Error("could not draw a unique invite code");
 }
 
+/** The Cloudinary public ids of every photo in a space, read before the space is deleted. */
+export async function spacePhotos(tx: Tx, spaceId: string): Promise<string[]> {
+  const photos = await tx.execute<{ id: string }>(sql`
+    select cover->>'publicId' as id from goals where space_id = ${spaceId} and cover is not null
+    union select cover->>'publicId' from trips where space_id = ${spaceId} and cover is not null
+    union select image->>'publicId' from goal_note_blocks where space_id = ${spaceId} and image is not null`);
+  return photos.rows.map((r) => r.id).filter(Boolean);
+}
+
 /**
  * Removes the person's membership. A partner who stays keeps the space and everything in it, and the invite code
  * is rotated so the leaver's copy is dead and the freed seat can be offered to someone new. The last member
@@ -63,12 +72,9 @@ async function leaveInTx(tx: Tx, userId: string, newCode: string): Promise<Left>
     sql`select count(*)::int as n from space_members where space_id = ${spaceId}`,
   );
   if (Number(members.rows[0]?.n ?? 0) <= 1) {
-    const photos = await tx.execute<{ id: string }>(sql`
-      select cover->>'publicId' as id from goals where space_id = ${spaceId} and cover is not null
-      union select cover->>'publicId' from trips where space_id = ${spaceId} and cover is not null
-      union select image->>'publicId' from goal_note_blocks where space_id = ${spaceId} and image is not null`);
+    const assets = await spacePhotos(tx, spaceId);
     await tx.execute(sql`delete from spaces where id = ${spaceId}`);
-    return { left: true, deleted: true, assets: photos.rows.map((r) => r.id).filter(Boolean) };
+    return { left: true, deleted: true, assets };
   }
 
   await tx.execute(sql`delete from space_members where space_id = ${spaceId} and user_id = ${userId}`);

@@ -1,14 +1,15 @@
 import { queryOptions, useMutation, useQuery, type QueryClient } from "@tanstack/react-query";
 import { useRouteContext } from "@tanstack/react-router";
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo } from "react";
 import {
   type ShopUnit,
   type ShoppingItemView,
   type ShoppingResponse,
   type UpdateItemInput,
 } from "../../shared/schemas/shopping.ts";
-import { guessCategory, guessUnit, spelling } from "../../shared/shopping-list.ts";
+import { guessCategory, guessUnit, restoreChunks, spelling } from "../../shared/shopping-list.ts";
 import { api } from "./api.ts";
+import { dropWrite, failedWrites, offlineWrite, useFailedWrites, type FailedWrite } from "./offline-writes.ts";
 import { unknownName, unknownSlot, type AvatarSlot } from "./people.ts";
 
 /**
@@ -114,28 +115,13 @@ export function applyBought(d: ShoppingData, v: SetBoughtVars, pending: boolean)
   };
 }
 
-// Adds the server refused: kept on this device so the row can say "Couldn't sync" and offer Try again / Remove.
-let failedList: AddItemVars[] = [];
-const failedSubs = new Set<() => void>();
-const setFailed = (next: AddItemVars[]) => {
-  failedList = next;
-  failedSubs.forEach((f) => f());
-};
-export const failedAdds = {
-  mark: (v: AddItemVars) => setFailed([...failedList.filter((x) => x.id !== v.id), v]),
-  clear: (id: string) => setFailed(failedList.filter((x) => x.id !== id)),
-  clearAll: () => setFailed([]),
-  get: (id: string) => failedList.find((x) => x.id === id),
-};
-const useFailedAdds = () =>
-  useSyncExternalStore(
-    (f) => {
-      failedSubs.add(f);
-      return () => failedSubs.delete(f);
-    },
-    () => failedList,
-    () => failedList,
-  );
+// Adds that never got through: kept on this device so the row can say "Couldn't sync" and offer Try again / Remove.
+const addsIn = (list: readonly FailedWrite[]) =>
+  list.filter((w) => w.key.join("/") === addItemKey.join("/")).map((w) => w.vars as AddItemVars);
+function useFailedAdds(): AddItemVars[] {
+  const list = useFailedWrites();
+  return useMemo(() => addsIn(list), [list]);
+}
 
 /**
  * Registered before the persisted cache is restored (main.tsx), so a paused mutation rehydrated from IndexedDB finds
@@ -144,19 +130,22 @@ const useFailedAdds = () =>
 export function registerShoppingMutations(qc: QueryClient) {
   qc.setMutationDefaults(addItemKey, {
     scope,
-    mutationFn: (v: AddItemVars) =>
-      api<{ item: ShoppingItemView }>("/api/shopping", {
-        body: {
-          id: v.id,
-          name: v.name,
-          quantity: v.quantity,
-          category: v.category,
-          unit: v.unit,
-          notes: v.notes,
-        },
-      }),
+    ...offlineWrite(
+      addItemKey,
+      (v: AddItemVars) =>
+        api<{ item: ShoppingItemView }>("/api/shopping", {
+          body: {
+            id: v.id,
+            name: v.name,
+            quantity: v.quantity,
+            category: v.category,
+            unit: v.unit,
+            notes: v.notes,
+          },
+        }),
+      { label: (v) => v.name, ownRow: true },
+    ),
     onMutate: async (v: AddItemVars): Promise<Ctx> => {
-      failedAdds.clear(v.id);
       await qc.cancelQueries({ queryKey: shoppingKey });
       return {
         before: patchShopping(qc, (d) =>
@@ -166,16 +155,19 @@ export function registerShoppingMutations(qc: QueryClient) {
         ),
       };
     },
-    onError: (_e: unknown, v: AddItemVars, ctx: Ctx | undefined) => {
-      restore(qc, ctx);
-      failedAdds.mark(v);
-    },
+    onError: (_e: unknown, _v: AddItemVars, ctx: Ctx | undefined) => restore(qc, ctx),
     onSettled: () => invalidateShopping(qc),
   });
   qc.setMutationDefaults(setBoughtKey, {
     scope,
-    mutationFn: (v: SetBoughtVars) =>
-      api(`/api/shopping/${v.id}/bought`, { method: "PUT", body: { bought: v.bought } }),
+    ...offlineWrite(
+      setBoughtKey,
+      (v: SetBoughtVars) => api(`/api/shopping/${v.id}/bought`, { method: "PUT", body: { bought: v.bought } }),
+      {
+        label: (v) =>
+          `the tick on ${qc.getQueryData<ShoppingData>(shoppingKey)?.items.find((i) => i.id === v.id)?.name ?? "a shopping item"}`,
+      },
+    ),
     onMutate: async (v: SetBoughtVars): Promise<Ctx> => {
       await qc.cancelQueries({ queryKey: shoppingKey });
       return { before: patchShopping(qc, (d) => applyBought(d, v, !navigator.onLine)) };
@@ -235,7 +227,7 @@ export function useShoppingWrites() {
       },
       /** Try again after "Couldn't sync". */
       retryAdd(id: string): boolean {
-        const v = failedAdds.get(id);
+        const v = addsIn(failedWrites.list()).find((x) => x.id === id);
         if (!v) return false;
         add.mutate(v);
         return true;
@@ -249,12 +241,10 @@ export function useShoppingWrites() {
   );
 }
 
-/** Takes a queued add out of the queue (it never reached the server), and forgets a failed one. */
+/** Takes a queued add out of the queue and forgets a failed one; one that was already tried may be on the server. */
 export function removeQueuedAdd(qc: QueryClient, id: string) {
-  const mc = qc.getMutationCache();
-  for (const m of mc.findAll({ mutationKey: addItemKey }))
-    if (m.state.status === "pending" && (m.state.variables as AddItemVars | undefined)?.id === id) mc.remove(m);
-  failedAdds.clear(id);
+  if (!dropWrite(qc, addItemKey, id)) void deleteShoppingItem(id).catch(() => undefined);
+  failedWrites.clear(addItemKey, id);
 }
 
 // ---------- the online writes (the form and the sheets say so when offline) ----------
@@ -265,24 +255,28 @@ export const updateShoppingItem = (id: string, input: UpdateItemInput) =>
 export const deleteShoppingItem = (id: string) => api<void>(`${base}/${id}`, { method: "DELETE" });
 /** Removes every bought row and answers them, so Undo can restore them. */
 export const clearBoughtItems = () => api<{ items: ShoppingItemView[] }>(`${base}/clear-bought`, { body: {} });
-/** The Undo of a delete and of clear bought: rows come back with their ids and attribution. */
-export const restoreShoppingItems = (items: ShoppingItemView[]) =>
-  api<{ items: ShoppingItemView[] }>(`${base}/restore`, {
-    body: {
-      items: items.map((i) => ({
-        id: i.id,
-        name: i.name,
-        quantity: i.quantity,
-        category: i.category,
-        unit: i.unit,
-        notes: i.notes,
-        boughtAt: i.boughtAt,
-        boughtBy: i.boughtBy,
-        createdBy: i.createdBy,
-        createdAt: i.createdAt,
-      })),
-    },
-  });
+/**
+ * The Undo of a delete and of clear bought: rows come back with their ids and attribution. A long list goes in several
+ * requests; rows that are already back are left alone, so a try that stopped halfway can simply be repeated.
+ */
+export async function restoreShoppingItems(items: ShoppingItemView[]): Promise<{ items: ShoppingItemView[] }> {
+  const rows = items.map((i) => ({
+    id: i.id,
+    name: i.name,
+    quantity: i.quantity,
+    category: i.category,
+    unit: i.unit,
+    notes: i.notes,
+    boughtAt: i.boughtAt,
+    boughtBy: i.boughtBy,
+    createdBy: i.createdBy,
+    createdAt: i.createdAt,
+  }));
+  const back: ShoppingItemView[] = [];
+  for (const part of restoreChunks(rows))
+    back.push(...(await api<{ items: ShoppingItemView[] }>(`${base}/restore`, { body: { items: part } })).items);
+  return { items: back };
+}
 
 // ---------- cache patches after a write, so the screen shows it at once ----------
 

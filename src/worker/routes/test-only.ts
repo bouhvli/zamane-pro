@@ -1,6 +1,6 @@
 /**
- * TEST ONLY. Mounted only when the Worker was built with __E2E__ (a dev server started with E2E=1) AND
- * APP_ENV=development. A production build never contains this module: see tests/unit/no-test-routes.test.ts.
+ * TEST ONLY. Mounted only when the server was built with __E2E__ (a dev server started with E2E=1) AND
+ * APP_ENV=development. A production build never contains this module: `pnpm check:secrets` fails if it does.
  */
 import { Hono } from "hono";
 import { devOutbox } from "../services/email.ts";

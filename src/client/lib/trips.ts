@@ -18,6 +18,7 @@ import type {
   UpdateTripInput,
 } from "../../shared/schemas/trips.ts";
 import { api } from "./api.ts";
+import { offlineWrite } from "./offline-writes.ts";
 import { day } from "./goals.ts";
 
 /**
@@ -150,10 +151,14 @@ export function placeFromVars(v: AddPlaceVars, pending: boolean): PlaceItem {
  * its mutationFn and replays in order once the phone is back online.
  */
 export function registerTripMutations(qc: QueryClient) {
+  const trip = (v: SetDoneVars) => qc.getQueryData<TripData>(tripKey(v.tripId));
   qc.setMutationDefaults(setEntryDoneKey, {
     scope,
-    mutationFn: (v: SetDoneVars) =>
-      api(`/api/trips/${v.tripId}/plan/${v.id}/done`, { method: "PUT", body: { done: v.done } }),
+    ...offlineWrite(
+      setEntryDoneKey,
+      (v: SetDoneVars) => api(`/api/trips/${v.tripId}/plan/${v.id}/done`, { method: "PUT", body: { done: v.done } }),
+      { label: (v) => `the tick on ${trip(v)?.entries.find((e) => e.id === v.id)?.title ?? "a plan item"}` },
+    ),
     onMutate: async (v: SetDoneVars): Promise<Ctx> => {
       await qc.cancelQueries({ queryKey: tripKey(v.tripId) });
       return { before: patchTrip(qc, v.tripId, (d) => applyEntryDone(d, v, !navigator.onLine)) };
@@ -163,8 +168,12 @@ export function registerTripMutations(qc: QueryClient) {
   });
   qc.setMutationDefaults(setItemDoneKey, {
     scope,
-    mutationFn: (v: SetDoneVars) =>
-      api(`/api/trips/${v.tripId}/checklist/${v.id}/done`, { method: "PUT", body: { done: v.done } }),
+    ...offlineWrite(
+      setItemDoneKey,
+      (v: SetDoneVars) =>
+        api(`/api/trips/${v.tripId}/checklist/${v.id}/done`, { method: "PUT", body: { done: v.done } }),
+      { label: (v) => `the tick on ${trip(v)?.items.find((i) => i.id === v.id)?.title ?? "a checklist item"}` },
+    ),
     onMutate: async (v: SetDoneVars): Promise<Ctx> => {
       await qc.cancelQueries({ queryKey: tripKey(v.tripId) });
       return { before: patchTrip(qc, v.tripId, (d) => applyItemDone(d, v, !navigator.onLine)) };
@@ -174,19 +183,23 @@ export function registerTripMutations(qc: QueryClient) {
   });
   qc.setMutationDefaults(addPlaceKey, {
     scope,
-    mutationFn: (v: AddPlaceVars) =>
-      api(`/api/trips/${v.tripId}/places`, {
-        body: {
-          id: v.id,
-          type: v.type,
-          title: v.title,
-          ...(v.area ? { area: v.area } : {}),
-          ...(v.notes ? { notes: v.notes } : {}),
-          ...(v.url ? { url: v.url } : {}),
-          ...(v.estimate != null ? { estimate: v.estimate } : {}),
-          ...(v.mustDo ? { mustDo: true } : {}),
-        },
-      }),
+    ...offlineWrite(
+      addPlaceKey,
+      (v: AddPlaceVars) =>
+        api(`/api/trips/${v.tripId}/places`, {
+          body: {
+            id: v.id,
+            type: v.type,
+            title: v.title,
+            ...(v.area ? { area: v.area } : {}),
+            ...(v.notes ? { notes: v.notes } : {}),
+            ...(v.url ? { url: v.url } : {}),
+            ...(v.estimate != null ? { estimate: v.estimate } : {}),
+            ...(v.mustDo ? { mustDo: true } : {}),
+          },
+        }),
+      { label: (v) => v.title },
+    ),
     onMutate: async (v: AddPlaceVars): Promise<Ctx> => {
       await qc.cancelQueries({ queryKey: tripKey(v.tripId) });
       return {

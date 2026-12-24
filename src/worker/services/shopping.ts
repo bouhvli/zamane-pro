@@ -189,16 +189,19 @@ export async function clearBought(c: DbContext, spaceId: string): Promise<Shoppi
 
 /**
  * Undo of a delete or of clear bought: the rows come back with the same ids, adders and buyers. A row that exists
- * already (a double Undo) is left alone; people who aren't in the space are refused.
+ * already (a double Undo) is left alone. A former partner's rows come back too (leaving keeps their attribution, and
+ * their user row outlives the account while anything points at it); an id that belongs to nobody is refused.
  */
 export async function restoreItems(c: DbContext, spaceId: string, input: RestoreInput): Promise<ShoppingItemView[]> {
-  const m = await db(c).execute<{ user_id: string }>(
-    sql`select user_id from space_members where space_id = ${spaceId}`,
-  );
-  const members = new Set(m.rows.map((x) => x.user_id));
+  const people = [...new Set(input.items.flatMap((i) => (i.boughtBy ? [i.createdBy, i.boughtBy] : [i.createdBy])))];
+  const known = await db(c).execute<{ id: string }>(sql`
+    select id from "user" where id in (${sql.join(
+      people.map((p) => sql`${p}::uuid`),
+      sql`, `,
+    )})`);
+  if (known.rows.length !== people.length)
+    throw new ApiError(400, "validation_failed", "Check the highlighted fields.");
   for (const i of input.items) {
-    if (!members.has(i.createdBy) || (i.boughtBy && !members.has(i.boughtBy)))
-      throw new ApiError(400, "validation_failed", "Check the highlighted fields.");
     if ((i.boughtAt == null) !== (i.boughtBy == null))
       throw new ApiError(400, "validation_failed", "Check the highlighted fields.");
   }
