@@ -95,7 +95,7 @@ function Privacy() {
           <strong>Vercel</strong> hosts the app and its server (server region: Frankfurt, Germany).
         </li>
         <li>
-          <strong>Neon</strong> stores the database (region: Frankfurt, Germany).
+          <strong>Neon</strong> stores the database, on Amazon Web Services servers in Frankfurt, Germany.
         </li>
         <li>
           <strong>Cloudinary</strong> stores and delivers the photos you upload.

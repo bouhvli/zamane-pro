@@ -1,15 +1,20 @@
 import { useSyncExternalStore } from "react";
 import { registerSW } from "virtual:pwa-register";
+import { installUpdate } from "./install-update.ts";
 
 /**
  * Service worker registration with registerType "prompt" (§9): a waiting worker means a new version was deployed.
- * Two places ask the person: the floating "New version available — Reload" bar (anywhere in the app), and the
- * Profile page's update row, which can also look for an update on request. Both post SKIP_WAITING and reload;
- * there is no silent skipWaiting. Production builds only.
+ * Two places ask the person: the floating "New version available" bar (components/UpdateNotice.tsx, anywhere in the
+ * app), and the Profile page's update row, which can also look for an update on request. Both install it, say so
+ * meanwhile, and reload; then WhatsNew says what changed. There is no silent skipWaiting. Production builds only.
  */
 export type UpdateState = {
   /** A new version is installed and waiting for the person's go-ahead. */
   ready: boolean;
+  /** The person said yes: the new version is taking over and the page is about to reload. */
+  installing: boolean;
+  /** The page reloaded for an update that still hasn't taken over. */
+  stuck: boolean;
   /** "Check for updates" is running. */
   checking: boolean;
   /** What the last manual check found: nothing new, or it couldn't tell (offline). */
@@ -19,10 +24,28 @@ export type UpdateState = {
 };
 
 const supported = !import.meta.env.DEV && typeof navigator !== "undefined" && "serviceWorker" in navigator;
-let state: UpdateState = { ready: false, checking: false, result: "idle", supported };
+let state: UpdateState = { ready: false, installing: false, stuck: false, checking: false, result: "idle", supported };
 const listeners = new Set<() => void>();
 let registration: ServiceWorkerRegistration | undefined;
-let apply: ((reload?: boolean) => Promise<void>) | undefined;
+
+/** Set just before the reload, read once after it. Per tab. */
+const UPDATING_KEY = "zamane.updating";
+function takeUpdating(): boolean {
+  try {
+    const was = sessionStorage.getItem(UPDATING_KEY) !== null;
+    sessionStorage.removeItem(UPDATING_KEY);
+    return was;
+  } catch {
+    return false;
+  }
+}
+
+/** How this launch came about, for WhatsNew. A worker already in control means the app was here before. */
+export const launch = {
+  updated: takeUpdating(),
+  returning: supported && !!navigator.serviceWorker.controller,
+  dismissed: false,
+};
 
 function set(patch: Partial<UpdateState>) {
   state = { ...state, ...patch };
@@ -42,25 +65,31 @@ export function useUpdateState(): UpdateState {
 
 export function registerServiceWorker() {
   if (!supported) return;
-  const update = registerSW({
+  registerSW({
     onNeedRefresh() {
       set({ ready: true, checking: false, result: "idle" });
-      showUpdatePrompt();
     },
     onRegisteredSW(_url, reg) {
       registration = reg;
+      if (launch.updated && reg?.waiting) set({ stuck: true });
       // A deploy while the app sits open: look again whenever the person comes back to it.
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible" && navigator.onLine) void reg?.update().catch(() => {});
       });
     },
   });
-  apply = update;
 }
 
 /** Install the waiting version and reload into it. */
 export function applyUpdate() {
-  void apply?.(true);
+  if (state.installing) return;
+  set({ installing: true });
+  try {
+    sessionStorage.setItem(UPDATING_KEY, "1");
+  } catch {
+    /* storage blocked: the update goes on, without the word after it */
+  }
+  installUpdate({ waiting: registration?.waiting ?? null, reload: () => window.location.reload() });
 }
 
 /** Looks for a newly deployed version. `ready` turns true (and the bar appears) when there is one. */
@@ -86,21 +115,4 @@ export async function checkForUpdate() {
   } catch {
     set({ checking: false, result: "failed" });
   }
-}
-
-function showUpdatePrompt() {
-  if (document.getElementById("sw-update")) return;
-  const bar = document.createElement("div");
-  bar.id = "sw-update";
-  bar.className = "notice sw-update";
-  bar.setAttribute("role", "status");
-  const text = document.createElement("p");
-  text.textContent = "New version available";
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "link-btn";
-  btn.textContent = "Reload";
-  btn.addEventListener("click", applyUpdate);
-  bar.append(text, btn);
-  document.body.append(bar);
 }

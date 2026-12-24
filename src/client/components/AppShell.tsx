@@ -4,6 +4,7 @@ import { useChrome } from "../lib/nav.ts";
 import { Lockup } from "./AuthShell.tsx";
 import { initial } from "./Seat.tsx";
 import { SyncNotice } from "./SyncNotice.tsx";
+import { WhatsNew } from "./WhatsNew.tsx";
 
 /**
  * The app frame with the nav bar, ported from .ux-forge/nav-bar/nav-bar.html ("the ز dot").
@@ -131,6 +132,7 @@ export function AppShell({ me, children }: { me: { displayName: string; slot: "a
         <SyncNotice />
         {children}
       </main>
+      <WhatsNew />
     </>
   );
 }

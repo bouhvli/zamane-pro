@@ -18,22 +18,25 @@ function VersionRow() {
   const offline = !useOnline();
   useEffect(() => {
     if (!u.supported) return;
+    if (u.installing) return;
     if (u.ready) say("A new version is ready to install.");
     else if (u.result === "latest") say("You're on the latest version.");
     else if (u.result === "failed") say("Couldn't check for updates.");
-  }, [u.supported, u.ready, u.result]);
+  }, [u.supported, u.installing, u.ready, u.result]);
 
   const status = !u.supported
     ? null
-    : u.ready
-      ? "A new version is ready. Updating reloads the app."
-      : u.result === "latest"
-        ? "You're on the latest version."
-        : u.result === "failed"
-          ? "Couldn't check. Try again when you're online."
-          : offline
-            ? "Checking needs a connection."
-            : null;
+    : u.installing
+      ? "Updating Zamane. The app will reload."
+      : u.ready
+        ? "A new version is ready. Updating reloads the app."
+        : u.result === "latest"
+          ? "You're on the latest version."
+          : u.result === "failed"
+            ? "Couldn't check. Try again when you're online."
+            : offline
+              ? "Checking needs a connection."
+              : null;
 
   return (
     <div className="pf-item pf-item-ver">
@@ -46,11 +49,11 @@ function VersionRow() {
           type="button"
           className={`pf-zl-btn pf-item-act${u.ready ? " is-ready" : ""}`}
           id="check-update"
-          aria-disabled={u.checking || (!u.ready && offline) || undefined}
+          aria-disabled={u.checking || u.installing || (!u.ready && offline) || undefined}
           aria-describedby={status ? "pf-upd-status" : undefined}
-          data-busy={u.checking || undefined}
+          data-busy={u.checking || u.installing || undefined}
           onClick={() => {
-            if (u.checking) return;
+            if (u.checking || u.installing) return;
             if (u.ready) applyUpdate();
             else if (!offline) void checkForUpdate();
           }}
@@ -59,7 +62,15 @@ function VersionRow() {
             <TileStar />
           </span>
           <span className="pf-zl-label">
-            {u.checking ? <Loader label="Checking for updates" /> : u.ready ? "Update now" : "Check for updates"}
+            {u.checking ? (
+              <Loader label="Checking for updates" />
+            ) : u.installing ? (
+              <Loader label="Updating" />
+            ) : u.ready ? (
+              "Update now"
+            ) : (
+              "Check for updates"
+            )}
           </span>
         </button>
       )}
